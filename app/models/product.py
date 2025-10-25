@@ -10,20 +10,49 @@ class Product:
 
     @staticmethod
     def get(id):
-        rows = app.db.execute('''
-SELECT id, name, price, available
-FROM Products
-WHERE id = :id
-''',
-                              id=id)
-        return Product(*(rows[0])) if rows is not None else None
+        """
+        Retrieve a single product by ID.
+        """
+        rows = app.db.execute(
+            """
+            SELECT id, name, price, available
+            FROM Products
+            WHERE id = :id
+            """,
+            id=id
+        )
+
+        return Product(*rows[0]) if rows else None
 
     @staticmethod
     def get_all(available=True):
-        rows = app.db.execute('''
-SELECT id, name, price, available
-FROM Products
-WHERE available = :available
-''',
-                              available=available)
+        """
+        Retrieve all products, filtered by availability.
+        """
+        rows = app.db.execute(
+            """
+            SELECT id, name, price, available
+            FROM Products
+            WHERE available = :available
+            """,
+            available=available
+        )
+
+        return [Product(*row) for row in rows]
+    
+    @staticmethod
+    def get_highest_k(k):
+        """
+        Get the inputted # of higheest cost products.
+        """
+        rows = app.db.execute(
+            """
+            SELECT id, name, price, available
+            FROM Products
+            WHERE True
+            ORDER BY Price DESC
+            LIMIT :k
+            """,
+            k=k
+        )
         return [Product(*row) for row in rows]
