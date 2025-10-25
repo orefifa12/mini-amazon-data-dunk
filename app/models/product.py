@@ -1,5 +1,4 @@
-from flask import current_app as app
-
+from flask import current_app as app, jsonify
 
 class Product:
     def __init__(self, id, name, price, available):
@@ -55,4 +54,10 @@ class Product:
             """,
             k=k
         )
-        return [Product(*row) for row in rows]
+        # Update to allow for jsonifying files
+        res = [
+            {"id": r[0], "name": r[1], "price": r[2], "available": r[3]}
+            for r in rows
+        ]
+        return res
+
