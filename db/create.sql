@@ -22,3 +22,11 @@ CREATE TABLE Purchases (
     pid INT NOT NULL REFERENCES Products(id),
     time_purchased timestamp without time zone NOT NULL DEFAULT (current_timestamp AT TIME ZONE 'UTC')
 );
+
+-- Inventory of products held by sellers (who are Users)
+CREATE TABLE Inventory (
+    sid INT NOT NULL REFERENCES Users(id),
+    pid INT NOT NULL REFERENCES Products(id),
+    quantity INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (sid, pid)
+);
