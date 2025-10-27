@@ -21,7 +21,7 @@ def create_app():
     from .users import bp as user_bp
     app.register_blueprint(user_bp)
 
-    from .sellers import bp as sellers_bp
-    app.register_blueprint(sellers_bp)
+    from .feedback import bp as feedback_bp
+    app.register_blueprint(feedback_bp)
 
     return app

@@ -65,7 +65,23 @@ def gen_purchases(num_purchases, available_pids):
         print(f'{num_purchases} generated')
     return
 
+def gen_feedback(num_feedback, available_pids):
+    with open('Feedback.csv', 'w') as f
+        writer = get_csv_writer(f)
+        print('Feedback...', end=' ', flush=True)
+        for id in range(num_feedback):
+            if id % 100 == 0:
+                print(f'{id}', end=' ', flush=True)
+            uid = fake.random_int(min=0, max=num_users-1)
+            pid = fake.random_element(elements=available_pids)
+            rating = fake.random_int(min=1, max=5)
+            review_text = fake.paragraph(nb_sentences=fake.random_int(min=1, max=4))
+            time_submitted = fake.date_time()
+            writer.writerow([id, uid, pid, rating, review_text, time_submitted])
+        print(f'{num_feedback} generated')
+    return
 
 gen_users(num_users)
 available_pids = gen_products(num_products)
 gen_purchases(num_purchases, available_pids)
+gen_feedback(num_feedback, available_pids)
