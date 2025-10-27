@@ -29,7 +29,7 @@
 <h2>Find Most Expensive Products</h2>
 <div style="padding: 2px 0px">
   <form id="mostExpensiveProductsForm" method="get" action="{{ url_for('index.get_highest_cost_k')}}">
-    <input type="number" name="val" required placeholder="Number of outputs" min="0"/>
+    <input type="number" name="val" required placeholder="Number of outputs" min="0" />
     <button type="submit">Search</button>
   </form>
 </div>
@@ -68,7 +68,7 @@
           `
         }).join("");
       };
-    } catch(e) {
+    } catch (e) {
       console.error(e);
     }
   });
@@ -90,21 +90,19 @@
   </thead>
   <tbody>
     {% for purchase in purchase_history%}
-<<<<<<< HEAD
+
     <tr>
       <th scope="row">{{purchase.id}}</th>
       <td>{{purchase.pid}}</td>
       <td>{{purchase.time_purchased}}</td>
     </tr>
-=======
-      <tr>
-        <th scope="row">{{purchase.id}}</th>
-        <td>{{purchase.pid}}</td>
-        <td>{{purchase.time_purchased}}</td>
-        <td>{{purchase.shipping_status}}</td>
-        <td>{{purchase.delivery_date}}</td>
-      </tr>
->>>>>>> 48b0541c482c20162ec1af2f88d251d3fb1df4f4
+    <tr>
+      <th scope="row">{{purchase.id}}</th>
+      <td>{{purchase.pid}}</td>
+      <td>{{purchase.time_purchased}}</td>
+      <td>{{purchase.shipping_status}}</td>
+      <td>{{purchase.delivery_date}}</td>
+    </tr>
     {% endfor %}
   </tbody>
 </table>
