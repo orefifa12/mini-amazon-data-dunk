@@ -32,3 +32,11 @@ CREATE TABLE Inventory (
     quantity INT NOT NULL DEFAULT 0,
     PRIMARY KEY (sid, pid)
 );
+
+-- Inventory of products held by sellers (who are Users)
+CREATE TABLE Inventory (
+    sid INT NOT NULL REFERENCES Users(id),
+    pid INT NOT NULL REFERENCES Products(id),
+    quantity INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (sid, pid)
+);
