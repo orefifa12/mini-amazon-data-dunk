@@ -23,6 +23,56 @@
     {% endfor %}
   </tbody>
 </table>
+<br><br>
+
+<!-- Added table for most expensive products -->
+<h2>Find Most Expensive Products</h2>
+<div style="padding: 2px 0px">
+  <form id="mostExpensiveProductsForm" method="get" action="{{ url_for('index.get_highest_cost_k')}}">
+    <input type="number" name="val" required placeholder="Number of outputs" min="0"/>
+    <button type="submit">Search</button>
+  </form>
+</div>
+<table class='table table-hover table-bordered container'>
+  <thead class="thead-dark">
+    <tr>
+      <th scope="col">Purchase ID</th>
+      <th scope="col">Product Name</th>
+      <th scope="col">Price</th>
+      <th scope="col">Availability</th>
+    </tr>
+  </thead>
+  <tbody id="mostExpensiveBody"></tbody>
+</table>
+<!-- JS to retrieve json file -->
+<script>
+  const highestCostForm = document.getElementById("mostExpensiveProductsForm");
+  const body = document.getElementById("mostExpensiveBody");
+  highestCostForm.addEventListener("submit", async (e) => {
+    e.preventDefault()
+    try {
+      const p = new URLSearchParams(new FormData(highestCostForm));
+      const URL = `${highestCostForm.action}?${p.toString()}`;
+      const res = await fetch(URL, { method: "GET" });
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      if (data.length > 0) {
+        body.innerHTML = data.map(product => {
+          return `
+            <tr>
+              <th scope="row">${product.id}</th>
+              <td>${product.name}</td>
+              <td>${product.price}</td>
+              <td>${product.available ? 'Yes' : 'No'}</td>
+            </tr>
+          `
+        }).join("");
+      };
+    } catch(e) {
+      console.error(e);
+    }
+  });
+</script>
 
 <br><br>
 {% if current_user.is_authenticated %}
