@@ -10,11 +10,14 @@ SELECT pg_catalog.setval('public.products_id_seq',
                          (SELECT MAX(id)+1 FROM Products),
                          false);
 
-\COPY Purchases FROM 'Purchases.csv' WITH DELIMITER ',' NULL '' CSV
+\COPY Purchases (id, uid, pid, time_purchased, shipping_status, delivery_date) FROM 'Purchases.csv' WITH DELIMITER ',' NULL '' CSV;
+
+
 SELECT pg_catalog.setval('public.purchases_id_seq',
                          (SELECT MAX(id)+1 FROM Purchases),
                          false);
 \COPY Feedback FROM 'Feedback.csv' WITH DELIMITER ',' NULL '' CSV
+
 SELECT pg_catalog.setval('public.feedback_id_seq',
                          (SELECT MAX(id)+1 FROM Feedback),
                          false);
