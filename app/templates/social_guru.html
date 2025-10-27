@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <h1 class="mb-4">{{ user.firstname }} {{ user.lastname }}'s Feedback</h1>
+            <p class="lead">Recent feedback posts by this user</p>
+
+            {% if feedback_data %}
+            <div class="feedback-container">
+                {% for feedback in feedback_data %}
+                <div class="feedback-element mb-4">
+                    <div class="card feedback-card">
+                        <div class="card-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    Product: {{ feedback.product_name }}
+                                </h5>
+                                <div class="rating">
+                                    {% for i in range(1, 6) %}
+                                    {% if i <= feedback.rating %} <span class="text-warning">★</span>
+                                        {% else %}
+                                        <span class="text-muted">☆</span>
+                                        {% endif %}
+                                        {% endfor %}
+                                        <span class="ml-2 badge badge-primary">{{ feedback.rating }}/5</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <p class="card-text">
+                                        <strong>💰 Price:</strong> ${{ feedback.product_price }}<br>
+                                        <strong>🆔 Product ID:</strong> {{ feedback.pid }}<br>
+                                        <strong>📅 Posted:</strong> {{ feedback.time_submitted.strftime('%Y-%m-%d
+                                        %H:%M') }}
+                                    </p>
+                                </div>
+                                <div class="col-md-4 text-right">
+                                    <span class="badge badge-secondary">Feedback #{{ feedback.id }}</span>
+                                </div>
+                            </div>
+
+                            {% if feedback.review_text %}
+                            <div class="review-section mt-3">
+                                <h6>💬 Customer Review:</h6>
+                                <div class="review-text">
+                                    <p class="mb-0">{{ feedback.review_text }}</p>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="no-review mt-3">
+                                <p class="text-muted">💭 <em>No written review provided</em></p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                <h4>No feedback found</h4>
+                <p>This user hasn't posted any feedback yet.</p>
+            </div>
+            {% endif %}
+
+            <div class="mt-4">
+                <a href="{{ url_for('feedback.social_guru_search') }}" class="btn btn-warning">
+                    🔍 Search Another User
+                </a>
+                <a href="{{ url_for('index.index') }}" class="btn btn-primary ml-2">
+                    ← Back to Home
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .rating {
+        font-size: 1.2em;
+    }
+
+    .review-text {
+        background-color: #f8f9fa;
+        padding: 10px;
+        border-radius: 5px;
+        border-left: 4px solid #007bff;
+    }
+
+    .card {
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        transition: box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+</style>
+
+{% endblock %}

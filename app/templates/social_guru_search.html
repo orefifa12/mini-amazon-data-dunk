@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>🔍 Social Guru Search</h1>
+    <p class="lead">Find recent feedback by user ID</p>
+
+    <form method="POST" action="{{ url_for('feedback.search_user_feedback') }}">
+        <div class="form-group">
+            <label for="user_id">User ID:</label>
+            <input type="number" class="form-control" id="user_id" name="user_id" min="0" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Search Feedback</button>
+    </form>
+</div>
+{% endblock %}
