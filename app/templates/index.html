@@ -32,7 +32,10 @@
     <tr>
       <th scope="col">Purchase ID</th>
       <th scope="col">Product Name</th>
-      <th scope="col">Price</th>
+      <th scope="col">Time Purchased</th>
+      <th scope="col">Shipping Status</th>
+      <th scope="col">Delivery Date</th>
+
     </tr>
   </thead>
   <tbody>
@@ -41,6 +44,8 @@
         <th scope="row">{{purchase.id}}</th>
         <td>{{purchase.pid}}</td>
         <td>{{purchase.time_purchased}}</td>
+        <td>{{purchase.shipping_status}}</td>
+        <td>{{purchase.delivery_date}}</td>
       </tr>
     {% endfor %}
   </tbody>
