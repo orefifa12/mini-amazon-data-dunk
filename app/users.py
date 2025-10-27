@@ -1,9 +1,11 @@
-from flask import render_template, redirect, url_for, flash, request
+from flask import render_template, redirect, url_for, flash, request, jsonify
 from werkzeug.urls import url_parse
-from flask_login import login_user, logout_user, current_user
+from flask_login import login_user, logout_user, current_user, login_required
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, BooleanField, SubmitField
 from wtforms.validators import ValidationError, DataRequired, Email, EqualTo
+import datetime
+from .models.purchase import Purchase
 
 from .models.user import User
 
@@ -17,6 +19,15 @@ class LoginForm(FlaskForm):
     password = PasswordField('Password', validators=[DataRequired()])
     remember_me = BooleanField('Remember Me')
     submit = SubmitField('Sign In')
+
+def _purchase_to_dict(p):
+    if hasattr(p, "to_dict"):
+        d = p.to_dict()
+    else:
+        d = {k: v for k, v in p.__dict__.items() if not k.startswith("_")}
+    if "time_purchased" in d and hasattr(d["time_purchased"], "isoformat"):
+        d["time_purchased"] = d["time_purchased"].isoformat()
+    return d
 
 
 @bp.route('/login', methods=['GET', 'POST'])
@@ -67,6 +78,18 @@ def register():
             return redirect(url_for('users.login'))
     return render_template('register.html', title='Register', form=form)
 
+@bp.route('/<int:uid>/purchases', methods=['GET'])
+@login_required
+def purchases(uid):
+    if current_user.id != uid:
+        return jsonify({'error': 'forbidden'}), 403
+    since = datetime.datetime(1980, 9, 14, 0, 0, 0)
+    result = Purchase.get_all_by_uid_since(uid, since)
+    try:
+        items = [_purchase_to_dict(p) for p in result]
+    except TypeError:
+        items = [_purchase_to_dict(result)]
+    return jsonify({'user_id': uid, 'purchases': items})
 
 @bp.route('/logout')
 def logout():
