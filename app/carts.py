@@ -11,5 +11,7 @@ def get_cart():
     cart = None
     if uid:
         cart = Carts.get_user_cart(uid)
-
+    
+    print(f"cart {cart}")
+    print(f"uid {uid}")
     return render_template('my_cart.html', cartInfo = cart)
