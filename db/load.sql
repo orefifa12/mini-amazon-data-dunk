@@ -21,3 +21,5 @@ SELECT pg_catalog.setval('public.feedback_id_seq',
                          false);
 
 \COPY Inventory FROM 'Inventory.csv' WITH DELIMITER ',' NULL '' CSV;
+
+\COPY Carts FROM 'Carts.csv' WITH DELIMITER ',' NULL '' CSV
