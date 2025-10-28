@@ -57,7 +57,10 @@
       <a href="{{ url_for('users.login') }}" type="button" class="btn btn-light">Log in</a>
       {% endif %}
       <br><br>
-      <a href="{{ url_for('feedback.social_guru_search') }}" type="button" class="btn btn-warning"> Feedback Search</a>
+      <div style="margin: 10px 0;">
+        <a href="{{ url_for('sellers.seller_inventory') }}" type="button" class="btn btn-warning">Seller Inventory Lookup</a>
+        <a href="{{ url_for('feedback.social_guru_search') }}" type="button" class="btn btn-warning"> Feedback Search</a>
+      </div>
     </div>
     {% endblock %}
   </div>
