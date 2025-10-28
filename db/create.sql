@@ -41,3 +41,10 @@ CREATE TABLE Feedback (
     review_text TEXT,
     time_submitted timestamp without time zone NOT NULL DEFAULT (current_timestamp AT TIME ZONE 'UTC')
 );
+
+CREATE TABLE Carts (
+    uid INT NOT NULL REFERENCES Users(id),
+    pid INT NOT NULL REFERENCES Products(id),
+    quantity INT DEFAULT 1 NOT NULL CHECK (quantity >= 1),
+    PRIMARY KEY (uid, pid)
+);

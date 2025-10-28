@@ -27,4 +27,7 @@ def create_app():
     from .feedback import bp as feedback_bp
     app.register_blueprint(feedback_bp)
 
+    from .carts import bp as carts_bp
+    app.register_blueprint(carts_bp)
+
     return app
