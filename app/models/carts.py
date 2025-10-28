@@ -16,7 +16,7 @@ class Carts:
             """
             SELECT *
             FROM Carts
-            JOIN Products ON Carts.pid = Products.pid
+            JOIN Products ON Carts.pid = Products.id
             WHERE uid = :id
             """,
             id = id
