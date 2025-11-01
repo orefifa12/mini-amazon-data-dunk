@@ -58,8 +58,9 @@
       {% endif %}
       <br><br>
       <div style="margin: 10px 0;">
-        <a href="{{ url_for('sellers.seller_inventory') }}" type="button" class="btn btn-warning">Seller Inventory Lookup</a>
-        <a href="{{ url_for('feedback.social_guru_search') }}" type="button" class="btn btn-warning"> Feedback Search</a>
+        <a href="{{ url_for('sellers.seller_inventory') }}" type="button" class="btn btn-warning">My Inventory</a>
+        <a href="{{ url_for('sellers.seller_orders') }}" type="button" class="btn btn-warning">My Orders (Seller)</a>
+        <a href="{{ url_for('feedback.social_guru_search') }}" type="button" class="btn btn-warning">Feedback Search</a>
         <a href="{{ url_for('carts.get_cart') }}" type="button" class="btn btn-warning">My Cart</a>
       </div>
     </div>

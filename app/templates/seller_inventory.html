@@ -3,45 +3,76 @@
 {% block content %}
 
 <br>
-<h2>Seller Inventory</h2>
+<h2>Your Inventory</h2>
 
+<h5>Add a product</h5>
 <form method="post" class="form-inline" action="{{ url_for('sellers.seller_inventory') }}">
+  <input type="hidden" name="action" value="add" />
   <div class="form-group mb-2">
-    <label for="sid" class="sr-only">Seller ID</label>
-    <input type="text" class="form-control" id="sid" name="sid" placeholder="Enter seller id" value="{{ sid or '' }}">
+    <label for="pid" class="sr-only">Product</label>
+    <select class="form-control" id="pid" name="pid">
+      {% for p in addable %}
+        <option value="{{ p.id }}">{{ p.name }} (${{ '%.2f'|format(p.price) }})</option>
+      {% endfor %}
+    </select>
   </div>
-  <button type="submit" class="btn btn-primary mb-2" style="margin-left: 10px;">Lookup</button>
+  <div class="form-group mb-2" style="margin-left: 10px;">
+    <label for="quantity" class="sr-only">Quantity</label>
+    <input type="number" class="form-control" id="quantity" name="quantity" value="1" min="0">
+  </div>
+  <button type="submit" class="btn btn-primary mb-2" style="margin-left: 10px;">Add</button>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div style="margin-left: 10px;">
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+      {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
 </form>
 
-{% if error %}
-  <div class="alert alert-danger" role="alert">{{ error }}</div>
-{% endif %}
+<hr/>
 
-{% if products is not none %}
-  {% if products %}
-    <table class='table table-hover table-bordered container' style="margin-top: 15px;">
-      <thead class="thead-dark">
+<h5>Current products</h5>
+{% if products %}
+  <table class='table table-hover table-bordered container' style="margin-top: 15px;">
+    <thead class="thead-dark">
+      <tr>
+        <th scope="col">Product</th>
+        <th scope="col">Price</th>
+        <th scope="col">Available</th>
+        <th scope="col">Quantity</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for product in products %}
         <tr>
-          <th scope="col">Product ID</th>
-          <th scope="col">Product Name</th>
-          <th scope="col">Price</th>
-          <th scope="col">Available</th>
+          <td>{{ product.name }}</td>
+          <td>${{ '%.2f'|format(product.price) }}</td>
+          <td>{{ 'Yes' if product.available else 'No' }}</td>
+          <td>
+            <form method="post" action="{{ url_for('sellers.seller_inventory') }}" class="form-inline">
+              <input type="hidden" name="action" value="update" />
+              <input type="hidden" name="pid" value="{{ product.id }}" />
+              <input type="number" class="form-control" name="quantity" value="{{ product.quantity }}" min="0" style="width: 90px;">
+              <button type="submit" class="btn btn-sm btn-secondary" style="margin-left: 10px;">Save</button>
+            </form>
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('sellers.seller_inventory') }}" onsubmit="return confirm('Remove this product from your inventory?');">
+              <input type="hidden" name="action" value="remove" />
+              <input type="hidden" name="pid" value="{{ product.id }}" />
+              <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+            </form>
+          </td>
         </tr>
-      </thead>
-      <tbody>
-        {% for product in products %}
-          <tr>
-            <th scope="row">{{ product.id }}</th>
-            <td>{{ product.name }}</td>
-            <td>{{ product.price }}</td>
-            <td>{{ 'Yes' if product.available else 'No' }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p style="margin-top: 15px;">No products found for this seller (or all are out of stock).</n>
-  {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>No products in your inventory yet.</p>
 {% endif %}
 
 {% endblock %}

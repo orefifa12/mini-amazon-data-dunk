@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<br>
+<h2>Your Orders (as Seller)</h2>
+
+<form method="get" class="form-inline" action="{{ url_for('sellers.seller_orders') }}">
+  <div class="form-group mb-2">
+    <label for="q" class="sr-only">Search</label>
+    <input type="text" class="form-control" id="q" name="q" placeholder="Search (name/city/state/postal)" value="{{ q or '' }}">
+  </div>
+  <button type="submit" class="btn btn-primary mb-2" style="margin-left: 10px;">Search</button>
+</form>
+
+{% if summaries %}
+  {% for s in summaries %}
+    <div class="card" style="margin-top: 15px;">
+      <div class="card-body">
+        <h5 class="card-title">Order #{{ s.order_id }} — {{ s.created_at }}</h5>
+        <p class="card-text">
+          <strong>Buyer:</strong> {{ s.ship_name }}<br/>
+          <strong>Ship to:</strong> {{ s.ship_addr1 }}{% if s.ship_addr2 %}, {{ s.ship_addr2 }}{% endif %}, {{ s.ship_city }}, {{ s.ship_state }} {{ s.ship_postal }}, {{ s.ship_country }}<br/>
+          <strong>Items:</strong> {{ s.item_count }}
+          &nbsp;&nbsp; <strong>Total:</strong> ${{ '%.2f'|format(s.total_amount or 0) }}
+          &nbsp;&nbsp; <strong>Status:</strong> {{ s.seller_status }}
+        </p>
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>Line</th>
+              <th>Product</th>
+              <th>Qty</th>
+              <th>Unit Price</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ln in s.lines %}
+              <tr>
+                <td>{{ ln.line_no }}</td>
+                <td>{{ ln.product_id }}</td>
+                <td>{{ ln.quantity }}</td>
+                <td>${{ '%.2f'|format(ln.unit_price) }}</td>
+                <td>{{ ln.status }} {% if ln.fulfilled_at %} ({{ ln.fulfilled_at }}){% endif %}</td>
+                <td>
+                  {% if ln.status == 'pending' %}
+                    <form method="post" action="{{ url_for('sellers.fulfill_line') }}">
+                      <input type="hidden" name="order_id" value="{{ s.order_id }}"/>
+                      <input type="hidden" name="line_no" value="{{ ln.line_no }}"/>
+                      <button class="btn btn-sm btn-success" type="submit">Mark Fulfilled</button>
+                    </form>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <p style="margin-top: 15px;">No orders found.</p>
+{% endif %}
+{% endblock %}
