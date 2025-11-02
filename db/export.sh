@@ -1,7 +1,7 @@
 #!/bin/bash
-# Export database tables to CSVs without overwriting your existing seed files by default.
-# Defaults: writes to data/exports/<timestamp>/*.csv. Use --out-dir DIR to choose a folder,
-# or --in-place to overwrite data/*.csv (not recommended unless you really want to update seeds).
+# Export database tables to CSVs and overwrite data/*.csv by default (in-place).
+# Use --out-dir DIR to write to a separate folder (e.g., data/exports/<timestamp>)
+# if you do not want to modify the seed CSVs.
 
 set -euo pipefail
 
@@ -11,12 +11,12 @@ cd "$mybase"
 
 timestamp="$(date +%Y%m%d_%H%M%S)"
 OUT_DIR="data/exports/${timestamp}"
-IN_PLACE=0
+IN_PLACE=1
 
 usage() {
   echo "Usage: $0 [--out-dir DIR] [--in-place]" >&2
-  echo "  --out-dir DIR  Write CSVs under DIR (created if needed)." >&2
-  echo "  --in-place     Overwrite data/*.csv instead of writing to exports." >&2
+  echo "  --out-dir DIR  Write CSVs under DIR (created if needed) and do NOT overwrite data/*.csv." >&2
+  echo "  --in-place     Overwrite data/*.csv (default)." >&2
 }
 
 while [[ $# -gt 0 ]]; do
@@ -25,6 +25,7 @@ while [[ $# -gt 0 ]]; do
       shift
       OUT_DIR=${1:-}
       if [[ -z "$OUT_DIR" ]]; then echo "--out-dir requires a path" >&2; exit 2; fi
+      IN_PLACE=0
       ;;
     --in-place)
       IN_PLACE=1
