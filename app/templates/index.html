@@ -10,6 +10,7 @@
     <tr>
       <th scope="col">Product ID</th>
       <th scope="col">Product Name</th>
+      <th scope="col">Category</th>
       <th scope="col">Price</th>
       <th scope="col"></th>
     </tr>
@@ -19,6 +20,7 @@
     <tr>
       <th scope="row">{{product.id}}</th>
       <td>{{product.name}}</td>
+      <td>{{product.category_name}}</td>
       <td>{{product.price}}</td>
       <td>
         <form action="{{ url_for('wishlist.wishlist_add', product_id=product.id) }}"
@@ -45,6 +47,7 @@
     <tr>
       <th scope="col">Purchase ID</th>
       <th scope="col">Product Name</th>
+      <th scope="col">Category</th>
       <th scope="col">Price</th>
       <th scope="col">Availability</th>
     </tr>
@@ -69,6 +72,7 @@
             <tr>
               <th scope="row">${product.id}</th>
               <td>${product.name}</td>
+              <td>${product.category_name}</td>
               <td>${product.price}</td>
               <td>${product.available ? 'Yes' : 'No'}</td>
             </tr>
