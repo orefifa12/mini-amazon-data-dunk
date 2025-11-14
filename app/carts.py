@@ -5,7 +5,7 @@ from flask_login import login_required, current_user
 bp = Blueprint('carts', __name__)
 
 @login_required
-@bp.route('/cart', methods=['Get'])
+@bp.route('/cart', methods=['GET'])
 def get_cart():
     uid = request.form.get('user_id')
     cart = None
