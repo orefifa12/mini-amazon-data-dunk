@@ -1,11 +1,12 @@
 from flask import current_app as app, jsonify
 
 class Product:
-    def __init__(self, id, name, price, available):
+    def __init__(self, id, name, price, available, category_name):
         self.id = id
         self.name = name
         self.price = price
         self.available = available
+        self.category_name = category_name
 
     @staticmethod
     def get(id):
@@ -14,8 +15,9 @@ class Product:
         """
         rows = app.db.execute(
             """
-            SELECT id, name, price, available
+            SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
             FROM Products
+            JOIN Categories ON Products.cid = Categories.id
             WHERE id = :id
             """,
             id=id
@@ -30,8 +32,9 @@ class Product:
         """
         rows = app.db.execute(
             """
-            SELECT id, name, price, available
+            SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
             FROM Products
+            JOIN Categories ON Products.cid = Categories.id
             WHERE available = :available
             """,
             available=available
@@ -46,8 +49,9 @@ class Product:
         """
         rows = app.db.execute(
             """
-            SELECT id, name, price, available
+            SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
             FROM Products
+            JOIN Categories ON Products.cid = Categories.id
             WHERE True
             ORDER BY Price DESC
             LIMIT :k
@@ -56,7 +60,7 @@ class Product:
         )
         # Update to allow for jsonifying files
         res = [
-            {"id": r[0], "name": r[1], "price": r[2], "available": r[3]}
+            {"id": r[0], "name": r[1], "price": r[2], "available": r[3], "category_name": r[4]}
             for r in rows
         ]
         return res
