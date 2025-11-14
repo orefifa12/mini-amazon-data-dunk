@@ -9,7 +9,6 @@ from .models.feedback import Feedback
 from flask import Blueprint
 bp = Blueprint('index', __name__)
 
-
 @bp.route('/')
 def index():
     # get all available products for sale:
