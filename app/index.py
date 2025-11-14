@@ -8,7 +8,6 @@ from .models.purchase import Purchase
 from flask import Blueprint
 bp = Blueprint('index', __name__)
 
-
 @bp.route('/')
 def index():
     # get all available products for sale:
@@ -27,12 +26,3 @@ def index():
                            purchase_history=purchases,
                            highest_cost_products=highestCostProducts
                            )
-
-@bp.route('/get_highest_cost_k')
-def get_highest_cost_k():
-    # get highestCostProducts based on input
-    inputtedVal = request.args.get("val", type=int)
-    highestCostProducts = Product.get_highest_k(inputtedVal)
-    print(highestCostProducts)
-    # return 
-    return jsonify(highestCostProducts)

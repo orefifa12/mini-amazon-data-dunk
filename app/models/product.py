@@ -11,14 +11,14 @@ class Product:
     @staticmethod
     def get(id):
         """
-        Retrieve a single product by ID.
+        Retrieve a single product by Product ID.
         """
         rows = app.db.execute(
             """
             SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
             FROM Products
             JOIN Categories ON Products.cid = Categories.id
-            WHERE id = :id
+            WHERE Products.id = :id
             """,
             id=id
         )
@@ -40,6 +40,23 @@ class Product:
             available=available
         )
 
+        return [Product(*row) for row in rows]
+    
+    @staticmethod
+    def search(search):
+        """
+        Get products based on search input
+        """
+        formatted_search = f"%{search}%"
+        rows = app.db.execute(
+            """
+            SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
+            FROM Products
+            JOIN Categories ON Products.cid = Categories.id
+            WHERE Products.name LIKE :search
+            """,
+            search=formatted_search
+        )
         return [Product(*row) for row in rows]
     
     @staticmethod
