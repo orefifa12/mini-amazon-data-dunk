@@ -37,7 +37,7 @@
 <!-- Added table for most expensive products -->
 <h2>Find Most Expensive Products</h2>
 <div style="padding: 2px 0px">
-  <form id="mostExpensiveProductsForm" method="get" action="{{ url_for('index.get_highest_cost_k')}}">
+  <form id="mostExpensiveProductsForm" method="get" action="{{ url_for('product.get_highest_cost_k')}}">
     <input type="number" name="val" required placeholder="Number of outputs" min="0" />
     <button type="submit">Search</button>
   </form>

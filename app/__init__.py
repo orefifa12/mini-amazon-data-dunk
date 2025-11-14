@@ -33,4 +33,6 @@ def create_app():
     from .wishlist import bp as wishlist_bp
     app.register_blueprint(wishlist_bp)
 
+    from .product import bp as product_bp
+    app.register_blueprint(product_bp)
     return app
