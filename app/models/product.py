@@ -18,7 +18,7 @@ class Product:
             SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
             FROM Products
             JOIN Categories ON Products.cid = Categories.id
-            WHERE id = :id
+            WHERE Products.id = :id
             """,
             id=id
         )
@@ -64,4 +64,16 @@ class Product:
             for r in rows
         ]
         return res
+
+    @staticmethod
+    def get_one_products_feedback(pid):
+        """
+        Get all feedback for a product.
+        """
+        rows = app.db.execute(
+            """
+            SELECT * FROM Feedback WHERE pid = :pid
+            """,
+            pid=pid
+        )
 

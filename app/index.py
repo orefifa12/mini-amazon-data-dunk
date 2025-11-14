@@ -4,6 +4,7 @@ import datetime
 
 from .models.product import Product
 from .models.purchase import Purchase
+from .models.feedback import Feedback
 
 from flask import Blueprint
 bp = Blueprint('index', __name__)
@@ -36,3 +37,15 @@ def get_highest_cost_k():
     print(highestCostProducts)
     # return 
     return jsonify(highestCostProducts)
+
+@bp.route('/product/<int:pid>')
+def product(pid):
+    product = Product.get(pid) # get the product information
+    all_feedback = Feedback.get_all_by_pid(pid) # get all feedback for the product
+    user_feedback = None
+    if current_user.is_authenticated:
+        user_feedback = Feedback.get_by_uid_and_pid(current_user.id, pid)
+    return render_template('product.html',
+                            product_info=product,
+                            feedback_form=all_feedback,
+                            user_feedback=user_feedback)
