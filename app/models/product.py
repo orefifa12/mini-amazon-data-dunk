@@ -1,11 +1,11 @@
 from flask import current_app as app, jsonify
 
 class Product:
-    def __init__(self, id, name, price, available, category_name):
+    def __init__(self, id, name, price, quantity, category_name):
         self.id = id
         self.name = name
         self.price = price
-        self.available = available
+        self.quantity = quantity
         self.category_name = category_name
 
     @staticmethod
@@ -15,9 +15,10 @@ class Product:
         """
         rows = app.db.execute(
             """
-            SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
+            SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
             FROM Products
             JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
             WHERE Products.id = :id
             """,
             id=id
@@ -32,10 +33,11 @@ class Product:
         """
         rows = app.db.execute(
             """
-            SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
+            SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
             FROM Products
             JOIN Categories ON Products.cid = Categories.id
-            WHERE available = :available
+            LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
+            WHERE quantity > 0
             """,
             available=available
         )
@@ -50,9 +52,10 @@ class Product:
         formatted_search = f"%{search}%"
         rows = app.db.execute(
             """
-            SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
+            SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
             FROM Products
             JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
             WHERE Products.name LIKE :search
             """,
             search=formatted_search
@@ -66,11 +69,12 @@ class Product:
         """
         rows = app.db.execute(
             """
-            SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
+            SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
             FROM Products
             JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
             WHERE True
-            ORDER BY Price DESC
+            ORDER BY price DESC
             LIMIT :k
             """,
             k=k
