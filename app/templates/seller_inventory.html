@@ -34,7 +34,7 @@
             <th scope="row">{{ product.id }}</th>
             <td>{{ product.name }}</td>
             <td>{{ product.price }}</td>
-            <td>{{ 'Yes' if product.available else 'No' }}</td>
+            <td>{{ 'Yes' if product.quantity > 0 else 'No' }}</td>
           </tr>
         {% endfor %}
       </tbody>
