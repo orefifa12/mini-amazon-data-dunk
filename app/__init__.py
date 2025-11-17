@@ -9,7 +9,7 @@ login.login_view = 'users.login'
 
 
 def create_app():
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder='static')
     app.config.from_object(Config)
 
     app.db = DB(app)

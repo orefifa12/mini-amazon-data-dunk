@@ -15,6 +15,11 @@ SELECT pg_catalog.setval('public.categories_id_seq',
 SELECT pg_catalog.setval('public.products_id_seq',
                          (SELECT MAX(id)+1 FROM Products),
                          false);
+
+\COPY ProductImages FROM 'ProductImages.csv' WITH DELIMITER ',' NULL '' CSV
+SELECT pg_catalog.setval('public.productimages_id_seq',
+                         (SELECT MAX(id)+1 FROM ProductImages),
+                         false);
 --- End: Product Management ---
 
 \COPY Wishes FROM 'Wishes.csv' WITH DELIMITER ',' NULL '' CSV
