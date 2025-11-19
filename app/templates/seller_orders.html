@@ -2,66 +2,149 @@
 
 {% block content %}
 <br>
-<h2>Your Orders (as Seller)</h2>
+<div class="container-fluid">
+  <h2>Your Orders (Seller View)</h2>
+  <p class="text-muted">Showing only orders containing items you are responsible for fulfilling.</p>
+  
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
 
-<form method="get" class="form-inline" action="{{ url_for('sellers.seller_orders') }}">
-  <div class="form-group mb-2">
-    <label for="q" class="sr-only">Search</label>
-    <input type="text" class="form-control" id="q" name="q" placeholder="Search (name/city/state/postal)" value="{{ q or '' }}">
-  </div>
-  <button type="submit" class="btn btn-primary mb-2" style="margin-left: 10px;">Search</button>
-</form>
-
-{% if summaries %}
-  {% for s in summaries %}
-    <div class="card" style="margin-top: 15px;">
-      <div class="card-body">
-        <h5 class="card-title">Order #{{ s.order_id }} — {{ s.created_at }}</h5>
-        <p class="card-text">
-          <strong>Buyer:</strong> {{ s.ship_name }}<br/>
-          <strong>Ship to:</strong> {{ s.ship_addr1 }}{% if s.ship_addr2 %}, {{ s.ship_addr2 }}{% endif %}, {{ s.ship_city }}, {{ s.ship_state }} {{ s.ship_postal }}, {{ s.ship_country }}<br/>
-          <strong>Items:</strong> {{ s.item_count }}
-          &nbsp;&nbsp; <strong>Total:</strong> ${{ '%.2f'|format(s.total_amount or 0) }}
-          &nbsp;&nbsp; <strong>Status:</strong> {{ s.seller_status }}
-        </p>
-        <table class="table table-sm">
-          <thead>
-            <tr>
-              <th>Line</th>
-              <th>Product</th>
-              <th>Qty</th>
-              <th>Unit Price</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for ln in s.lines %}
-              <tr>
-                <td>{{ ln.line_no }}</td>
-                <td>{{ ln.product_id }}</td>
-                <td>{{ ln.quantity }}</td>
-                <td>${{ '%.2f'|format(ln.unit_price) }}</td>
-                <td>{{ ln.status }} {% if ln.fulfilled_at %} ({{ ln.fulfilled_at }}){% endif %}</td>
-                <td>
-                  {% if ln.status == 'pending' %}
-                    <form method="post" action="{{ url_for('sellers.fulfill_line') }}">
-                      <input type="hidden" name="order_id" value="{{ s.order_id }}"/>
-                      <input type="hidden" name="line_no" value="{{ ln.line_no }}"/>
-                      <button class="btn btn-sm btn-success" type="submit">Mark Fulfilled</button>
-                    </form>
-                  {% else %}
-                    —
-                  {% endif %}
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+  <form method="get" class="form-inline mb-3" action="{{ url_for('sellers.seller_orders') }}">
+    <div class="form-group mb-2">
+      <label for="q" class="sr-only">Search</label>
+      <input type="text" class="form-control" id="q" name="q" 
+             placeholder="Search by buyer name, city, state, or postal code" 
+             value="{{ q or '' }}" style="width: 400px;">
     </div>
-  {% endfor %}
-{% else %}
-  <p style="margin-top: 15px;">No orders found.</p>
-{% endif %}
+    <button type="submit" class="btn btn-primary mb-2 ml-2">Search</button>
+    {% if q %}
+      <a href="{{ url_for('sellers.seller_orders') }}" class="btn btn-secondary mb-2 ml-2">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if summaries %}
+    {% for s in summaries %}
+      <div class="card mb-3 shadow-sm">
+        <div class="card-header {% if s.seller_status == 'fulfilled' %}bg-success text-white{% elif s.seller_status == 'partial' %}bg-warning{% else %}bg-light{% endif %}">
+          <div class="row">
+            <div class="col-md-8">
+              <h5 class="mb-0">
+                <strong>Order #{{ s.order_id }}</strong>
+                <span class="badge badge-{% if s.seller_status == 'fulfilled' %}success{% elif s.seller_status == 'partial' %}warning{% else %}secondary{% endif %} ml-2">
+                  {{ s.seller_status|upper }}
+                </span>
+              </h5>
+              <small>Placed: {{ s.created_at.strftime('%Y-%m-%d %H:%M') if s.created_at else 'N/A' }}</small>
+            </div>
+            <div class="col-md-4 text-right">
+              <strong>Your Items:</strong> {{ s.item_count }}<br>
+              <strong>Your Revenue:</strong> ${{ '%.2f'|format(s.total_amount or 0) }}
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <h6><i class="fa fa-user"></i> Buyer Information</h6>
+              <p class="mb-1"><strong>Name:</strong> {{ s.ship_name or 'N/A' }}</p>
+            </div>
+            <div class="col-md-6">
+              <h6><i class="fa fa-map-marker"></i> Shipping Address</h6>
+              <p class="mb-1">
+                {{ s.ship_addr1 or 'N/A' }}<br>
+                {% if s.ship_addr2 %}{{ s.ship_addr2 }}<br>{% endif %}
+                {{ s.ship_city or '' }}, {{ s.ship_state or '' }} {{ s.ship_postal or '' }}<br>
+                {{ s.ship_country or '' }}
+              </p>
+            </div>
+          </div>
+
+          <h6>Your Line Items</h6>
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered">
+              <thead class="thead-light">
+                <tr>
+                  <th>Line</th>
+                  <th>Product</th>
+                  <th>Qty</th>
+                  <th>Unit Price</th>
+                  <th>Subtotal</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ln in s.lines %}
+                  <tr>
+                    <td>{{ ln.line_no }}</td>
+                    <td>
+                      <strong>{{ ln.product_name }}</strong>
+                      <small class="text-muted">(ID: {{ ln.product_id }})</small>
+                    </td>
+                    <td>{{ ln.quantity }}</td>
+                    <td>${{ '%.2f'|format(ln.unit_price) }}</td>
+                    <td>${{ '%.2f'|format(ln.quantity * ln.unit_price) }}</td>
+                    <td>
+                      {% if ln.status == 'fulfilled' %}
+                        <span class="badge badge-success">Fulfilled</span>
+                        {% if ln.fulfilled_at %}
+                          <br><small class="text-muted">{{ ln.fulfilled_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                        {% endif %}
+                      {% elif ln.status == 'canceled' %}
+                        <span class="badge badge-danger">Cancelled</span>
+                      {% else %}
+                        <span class="badge badge-secondary">Pending</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if ln.status == 'pending' %}
+                        <form method="post" action="{{ url_for('sellers.fulfill_line') }}" style="display: inline;">
+                          <input type="hidden" name="order_id" value="{{ s.order_id }}"/>
+                          <input type="hidden" name="line_no" value="{{ ln.line_no }}"/>
+                          <button class="btn btn-sm btn-success" type="submit" 
+                                  onclick="return confirm('Mark this item as fulfilled?');">
+                            <i class="fa fa-check"></i> Fulfill
+                          </button>
+                        </form>
+                        <form method="post" action="{{ url_for('sellers.cancel_line') }}" style="display: inline;">
+                          <input type="hidden" name="order_id" value="{{ s.order_id }}"/>
+                          <input type="hidden" name="line_no" value="{{ ln.line_no }}"/>
+                          <button class="btn btn-sm btn-warning" type="submit" 
+                                  onclick="return confirm('Cancel this item? Inventory will be restored.');">
+                            <i class="fa fa-times"></i> Cancel
+                          </button>
+                        </form>
+                      {% else %}
+                        <span class="text-muted">—</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="alert alert-info" role="alert">
+      <strong>No orders found.</strong> 
+      {% if q %}
+        Try a different search term or <a href="{{ url_for('sellers.seller_orders') }}">view all orders</a>.
+      {% else %}
+        You haven't received any orders yet.
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
 {% endblock %}

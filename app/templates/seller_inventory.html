@@ -3,76 +3,140 @@
 {% block content %}
 
 <br>
-<h2>Your Inventory</h2>
-
-<h5>Add a product</h5>
-<form method="post" class="form-inline" action="{{ url_for('sellers.seller_inventory') }}">
-  <input type="hidden" name="action" value="add" />
-  <div class="form-group mb-2">
-    <label for="pid" class="sr-only">Product</label>
-    <select class="form-control" id="pid" name="pid">
-      {% for p in addable %}
-        <option value="{{ p.id }}">{{ p.name }} (${{ '%.2f'|format(p.price) }})</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="form-group mb-2" style="margin-left: 10px;">
-    <label for="quantity" class="sr-only">Quantity</label>
-    <input type="number" class="form-control" id="quantity" name="quantity" value="1" min="0">
-  </div>
-  <button type="submit" class="btn btn-primary mb-2" style="margin-left: 10px;">Add</button>
+<div class="container-fluid">
+  <h2>Your Inventory</h2>
+  
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
-      <div style="margin-left: 10px;">
       {% for category, message in messages %}
-        <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
       {% endfor %}
-      </div>
     {% endif %}
   {% endwith %}
-</form>
 
-<hr/>
+  <div class="row">
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">Add Product to Inventory</h5>
+        </div>
+        <div class="card-body">
+          {% if addable %}
+            <form method="post" action="{{ url_for('sellers.add_inventory') }}">
+              <div class="form-group">
+                <label for="pid">Select Product</label>
+                <select class="form-control" id="pid" name="pid" required>
+                  <option value="">-- Choose a product --</option>
+                  {% for p in addable %}
+                    <option value="{{ p.id }}">{{ p.name }} (Base: ${{ '%.2f'|format(p.price) }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="quantity">Initial Quantity</label>
+                <input type="number" class="form-control" id="quantity" name="quantity" value="1" min="0" required>
+              </div>
+              <div class="form-group">
+                <label for="price">Your Selling Price ($)</label>
+                <input type="number" step="0.01" class="form-control" id="price" name="price" placeholder="0.00" min="0" required>
+                <small class="form-text text-muted">Set your own price for this product</small>
+              </div>
+              <button type="submit" class="btn btn-primary">Add to Inventory</button>
+            </form>
+          {% else %}
+            <p class="text-muted">All available products are already in your inventory!</p>
+          {% endif %}
+          <hr>
+          <a href="{{ url_for('sellers.create_product') }}" class="btn btn-secondary">
+            <i class="fa fa-plus"></i> Create New Product
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
 
-<h5>Current products</h5>
-{% if products %}
-  <table class='table table-hover table-bordered container' style="margin-top: 15px;">
-    <thead class="thead-dark">
-      <tr>
-        <th scope="col">Product</th>
-        <th scope="col">Price</th>
-        <th scope="col">Available</th>
-        <th scope="col">Quantity</th>
-        <th scope="col">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for product in products %}
-        <tr>
-          <td>{{ product.name }}</td>
-          <td>${{ '%.2f'|format(product.price) }}</td>
-          <td>{{ 'Yes' if product.available else 'No' }}</td>
-          <td>
-            <form method="post" action="{{ url_for('sellers.seller_inventory') }}" class="form-inline">
-              <input type="hidden" name="action" value="update" />
-              <input type="hidden" name="pid" value="{{ product.id }}" />
-              <input type="number" class="form-control" name="quantity" value="{{ product.quantity }}" min="0" style="width: 90px;">
-              <button type="submit" class="btn btn-sm btn-secondary" style="margin-left: 10px;">Save</button>
-            </form>
-          </td>
-          <td>
-            <form method="post" action="{{ url_for('sellers.seller_inventory') }}" onsubmit="return confirm('Remove this product from your inventory?');">
-              <input type="hidden" name="action" value="remove" />
-              <input type="hidden" name="pid" value="{{ product.id }}" />
-              <button type="submit" class="btn btn-sm btn-danger">Remove</button>
-            </form>
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>No products in your inventory yet.</p>
-{% endif %}
+  <hr/>
+
+  <h4>Current Inventory</h4>
+  {% if products %}
+    <div class="table-responsive">
+      <table class='table table-hover table-bordered' style="margin-top: 15px;">
+        <thead class="thead-dark">
+          <tr>
+            <th scope="col">Product Name</th>
+            <th scope="col">Base Price</th>
+            <th scope="col">Your Price</th>
+            <th scope="col">Available</th>
+            <th scope="col">Quantity in Stock</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for product in products %}
+            <tr>
+              <td><strong>{{ product.name }}</strong></td>
+              <td>${{ '%.2f'|format(product.base_price) }}</td>
+              <td>
+                <div class="input-group input-group-sm" style="max-width: 150px;">
+                  <div class="input-group-prepend">
+                    <span class="input-group-text">$</span>
+                  </div>
+                  <input type="number"
+                         step="0.01"
+                         min="0"
+                         class="form-control"
+                         name="price"
+                         form="inventory-form-{{ product.id }}"
+                         value="{{ '%.2f'|format(product.seller_price) }}"
+                         required>
+                </div>
+              </td>
+              <td>
+                {% if product.available %}
+                  <span class="badge badge-success">Yes</span>
+                {% else %}
+                  <span class="badge badge-secondary">No</span>
+                {% endif %}
+              </td>
+              <td>
+                <input type="number"
+                       class="form-control form-control-sm"
+                       name="quantity"
+                       form="inventory-form-{{ product.id }}"
+                       value="{{ product.quantity }}"
+                       min="0"
+                       style="width: 80px;"
+                       required>
+              </td>
+              <td>
+                <form id="inventory-form-{{ product.id }}" method="post" action="{{ url_for('sellers.update_inventory') }}" class="d-inline">
+                  <input type="hidden" name="pid" value="{{ product.id }}" />
+                </form>
+                <button type="submit"
+                        class="btn btn-sm btn-secondary mb-1"
+                        form="inventory-form-{{ product.id }}">
+                  Update
+                </button>
+                <form method="post" action="{{ url_for('sellers.remove_inventory') }}" onsubmit="return confirm('Remove this product from your inventory? This will fail if you have pending orders.');" style="display: inline;">
+                  <input type="hidden" name="pid" value="{{ product.id }}" />
+                  <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-info" role="alert">
+      <strong>No products in your inventory yet.</strong> Add products above to start selling!
+    </div>
+  {% endif %}
+</div>
 
 {% endblock %}
