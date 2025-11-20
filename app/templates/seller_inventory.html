@@ -122,6 +122,7 @@
                         form="inventory-form-{{ product.id }}">
                   Update
                 </button>
+                <a href="{{ url_for('sellers.edit_product', product_id=product.id) }}" class="btn btn-sm btn-info mb-1">Edit Details</a>
                 <form method="post" action="{{ url_for('sellers.remove_inventory') }}" onsubmit="return confirm('Remove this product from your inventory? This will fail if you have pending orders.');" style="display: inline;">
                   <input type="hidden" name="pid" value="{{ product.id }}" />
                   <button type="submit" class="btn btn-sm btn-danger">Remove</button>

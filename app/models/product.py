@@ -9,6 +9,7 @@ class Product:
         price=None,
         quantity=None,
         category_name=None,
+        cid=None,
         description=None,
         image_url=None,
         available=None,
@@ -20,6 +21,7 @@ class Product:
         self.price = price
         self.quantity = quantity
         self.category_name = category_name
+        self.cid = cid
         self.description = description
         self.image_url = image_url
         self.available = available
@@ -57,6 +59,7 @@ class Product:
                 COALESCE(i.price, p.price) AS display_price,
                 COALESCE(i.quantity, 0) AS quantity,
                 c.name AS category_name,
+                p.cid,
                 p.description,
                 p.image_url,
                 p.available,
@@ -154,6 +157,8 @@ class Product:
             raise ValueError("Product name is required")
         if price is None or float(price) < 0:
             raise ValueError("Price must be >= 0")
+        if cid is None:
+            raise ValueError("Category is required")
 
         try:
             rows = app.db.execute(
@@ -170,7 +175,7 @@ class Product:
                 image_url=image_url.strip() if image_url else None,
                 available=available,
                 creator_id=creator_id,
-                cid=cid,
+                cid=int(cid),
                 main_sid=main_sid,
             )
             new_id = rows[0][0]
@@ -235,3 +240,15 @@ class Product:
             **params,
         )
         return Product.get(product_id)
+
+    @staticmethod
+    def list_categories():
+        """Return all categories as (id, name) tuples."""
+        rows = app.db.execute(
+            """
+            SELECT id, name
+            FROM Categories
+            ORDER BY name
+            """
+        )
+        return rows

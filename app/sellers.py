@@ -134,19 +134,22 @@ def create_product():
     Allow sellers to create new products.
     Validates name uniqueness and required fields.
     """
+    categories = Product.list_categories()
     if request.method == 'POST':
         try:
             name = request.form.get('name', '').strip()
             description = request.form.get('description', '').strip()
             price = float(request.form.get('price', '0'))
             image_url = request.form.get('image_url', '').strip()
+            cid = int(request.form.get('cid'))
             
             product = Product.create(
                 name=name,
                 description=description,
                 price=price,
                 creator_id=current_user.id,
-                image_url=image_url if image_url else None
+                image_url=image_url if image_url else None,
+                cid=cid
             )
             
             flash(f'Product "{product.name}" created successfully!', 'success')
@@ -156,7 +159,52 @@ def create_product():
         except Exception as e:
             flash(f'Error creating product: {str(e)}', 'danger')
     
-    return render_template('create_product.html')
+    return render_template('create_product.html', categories=categories)
+
+
+@bp.route('/seller/products/<int:product_id>/edit', methods=['GET', 'POST'])
+@seller_required
+def edit_product(product_id):
+    """Edit an existing product (creator-only)."""
+    product = Product.get(product_id)
+    if not product:
+        flash('Product not found', 'danger')
+        return redirect(url_for('sellers.seller_inventory'))
+    if product.creator_id != current_user.id:
+        flash('Only the creator can edit this product.', 'danger')
+        return redirect(url_for('sellers.seller_inventory'))
+
+    categories = Product.list_categories()
+
+    if request.method == 'POST':
+        try:
+            name = request.form.get('name', '').strip()
+            description = request.form.get('description', '').strip()
+            price_raw = request.form.get('price', '').strip()
+            image_url = request.form.get('image_url', '').strip()
+            cid = int(request.form.get('cid'))
+            available = request.form.get('available') == 'on'
+
+            Product.update(
+                product_id,
+                current_user.id,
+                name=name,
+                description=description,
+                price=float(price_raw) if price_raw else None,
+                image_url=image_url if image_url else None,
+                available=available,
+                cid=cid
+            )
+            flash('Product updated successfully.', 'success')
+            return redirect(url_for('sellers.seller_inventory'))
+        except ValueError as e:
+            flash(str(e), 'danger')
+        except PermissionError as e:
+            flash(str(e), 'danger')
+        except Exception as e:
+            flash(f'Error updating product: {str(e)}', 'danger')
+
+    return render_template('edit_product.html', product=product, categories=categories)
 
 
 @bp.route('/seller/orders', methods=['GET'])
@@ -241,4 +289,3 @@ def cancel_line():
         flash(f'Error cancelling item: {str(e)}', 'danger')
     
     return redirect(url_for('sellers.seller_orders'))
-
