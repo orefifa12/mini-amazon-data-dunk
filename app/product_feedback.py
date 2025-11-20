@@ -85,7 +85,7 @@ def submit_feedback(pid):
         # Add or update feedback - note the correct parameter order: uid, pid, rating, review_text
         ProductFeedback.add_or_update_feedback(current_user.id, pid, rating, review_text)
         flash('Review submitted successfully!', 'success')
-        return redirect(url_for('index.product', pid=pid))
+        return redirect(url_for('product.product_page', product_id=pid))
     
     # GET request - show the form
     return render_template('product_feedback_form.html',
@@ -96,7 +96,7 @@ def submit_feedback(pid):
 @bp.route('/product/<int:pid>/feedback/delete', methods=['POST'])
 def delete_feedback(pid):
     ProductFeedback.delete_feedback(current_user.id, pid)
-    return redirect(url_for('index.product', pid=pid))
+    return redirect(url_for('product.product_page', product_id=pid))
 
 @login_required
 @bp.route('/my-feedback')

@@ -17,7 +17,7 @@
                         <div class="card-header">
                             <div class="d-flex justify-content-between align-items-center">
                                 <h5 class="mb-0">
-                                    <a href="{{ url_for('index.product', pid=feedback.pid) }}">
+                                    <a href="{{ url_for('product.product_page', product_id=feedback.pid) }}">
                                         {{ feedback.product_name }}
                                     </a>
                                 </h5>

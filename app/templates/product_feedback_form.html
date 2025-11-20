@@ -10,8 +10,8 @@
 <div class="container">
     <div class="row">
         <div class="col-md-8">
-            <p><a href="{{ url_for('index.product', pid=product.id) }}">← Back to product page</a></p>
-            
+            <p><a href="{{ url_for('product.product_page', product_id=product.id) }}">← Back to product page</a></p>
+
             {% if user_feedback and user_feedback|length > 0 %}
             <!-- User has existing feedback - show edit form -->
             {% set existing = user_feedback[0] %}
@@ -72,4 +72,3 @@
 {% endif %}
 
 {% endblock %}
-
