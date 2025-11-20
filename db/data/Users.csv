@@ -1,4 +1,4 @@
 0,icecream@tastes.good,pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb,Joey,Shmoey,"123 Ice Cream Lane",100.00,TRUE
 1,badartist@google.com,pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb,Maurizio,Cattelan,,0.00,FALSE
 2,team@pilsnerexperience.com,pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb,Pilsners,Beer,,0.00,TRUE
-3,test@account.com,pbkdf2:sha256:600000$pvdqmUSUeHXsHdEw$c45668da49a6ffc66abbb2d5b54d6a71dd3e8222b425af248be6ba8bb819199d,Test,Account,"456 Test Street",250.00,FALSE
+3,test@account.com,pbkdf2:sha256:600000$pvdqmUSUeHXsHdEw$c45668da49a6ffc66abbb2d5b54d6a71dd3e8222b425af248be6ba8bb819199d,Test,Account,"456 Test Street",250.00,TRUE

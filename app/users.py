@@ -95,3 +95,29 @@ def purchases(uid):
 def logout():
     logout_user()
     return redirect(url_for('index.index'))
+
+
+@bp.route('/become-seller', methods=['POST'])
+@login_required
+def become_seller():
+    """
+    Allow a logged-in user to mark themselves as a seller.
+    Updates the Users.is_seller flag and refreshes the session user.
+    """
+    # Update flag in DB
+    app.db.execute(
+        """
+        UPDATE Users
+        SET is_seller = TRUE
+        WHERE id = :uid
+        """,
+        uid=current_user.id,
+    )
+    # Refresh current_user state
+    refreshed = User.get(current_user.id)
+    if refreshed:
+        login_user(refreshed)
+        flash('You are now marked as a seller.', 'success')
+    else:
+        flash('Could not update seller status.', 'danger')
+    return redirect(url_for('index.index'))
