@@ -96,5 +96,17 @@ def submit_feedback(pid):
 @bp.route('/product/<int:pid>/feedback/delete', methods=['POST'])
 def delete_feedback(pid):
     ProductFeedback.delete_feedback(current_user.id, pid)
-    flash('Review deleted successfully!', 'success')
     return redirect(url_for('index.product', pid=pid))
+
+@login_required
+@bp.route('/my-feedback')
+def my_feedback():
+    """Show all feedback submitted by the current user"""
+    if not current_user.is_authenticated:
+        flash('Please log in to view your feedback.', 'warning')
+        return redirect(url_for('users.login'))
+    
+    feedback_data = ProductFeedback.get_all_feedback_with_product_info(current_user.id)
+    
+    return render_template('my_feedback.html',
+                         feedback_data=feedback_data)
