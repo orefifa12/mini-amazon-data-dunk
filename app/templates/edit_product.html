@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<br>
+<div class="container">
+  <h2>Edit Product</h2>
+  
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="row">
+    <div class="col-md-8">
+      <div class="card">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">Update Product Details</h5>
+        </div>
+        <div class="card-body">
+          <form method="post" action="{{ url_for('sellers.edit_product', product_id=product.id) }}">
+            <div class="form-group">
+              <label for="name">Product Name *</label>
+              <input type="text" class="form-control" id="name" name="name" required 
+                     value="{{ product.name }}">
+              <small class="form-text text-muted">Must be unique across all products</small>
+            </div>
+
+            <div class="form-group">
+              <label for="cid">Category *</label>
+              <select class="form-control" id="cid" name="cid" required>
+                <option value="">-- Choose a category --</option>
+                {% for c in categories %}
+                  <option value="{{ c[0] }}" {% if product.category_name == c[1] or product.cid == c[0] %}selected{% endif %}>{{ c[1] }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="description">Description</label>
+              <textarea class="form-control" id="description" name="description" rows="4">{{ product.description or '' }}</textarea>
+            </div>
+            
+            <div class="form-group">
+              <label for="price">Base/Reference Price ($) *</label>
+              <input type="number" step="0.01" class="form-control" id="price" name="price" 
+                     min="0" required value="{{ '%.2f'|format(product.price or 0) }}">
+              <small class="form-text text-muted">You can set different selling prices in your inventory</small>
+            </div>
+            
+            <div class="form-group">
+              <label for="image_url">Image URL (optional)</label>
+              <input type="url" class="form-control" id="image_url" name="image_url" 
+                     value="{{ product.image_url or '' }}">
+            </div>
+
+            <div class="form-group form-check">
+              <input type="checkbox" class="form-check-input" id="available" name="available" {% if product.available %}checked{% endif %}>
+              <label class="form-check-label" for="available">Available for sale</label>
+            </div>
+            
+            <div class="form-group">
+              <button type="submit" class="btn btn-info">Save Changes</button>
+              <a href="{{ url_for('sellers.seller_inventory') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
