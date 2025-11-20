@@ -43,7 +43,7 @@ LIMIT :limit
         """Get recent reviews with product and user information for main page display"""
         rows = app.db.execute('''
 SELECT f.id, f.uid, f.pid, f.rating, f.review_text, f.time_submitted,
-       p.name as product_name, p.price as product_price,
+       p.name as product_name,
        u.firstname, u.lastname
 FROM ProductFeedback f
 JOIN Products p ON f.pid = p.id

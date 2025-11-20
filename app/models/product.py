@@ -1,12 +1,27 @@
 from flask import current_app as app, jsonify
 
+# Generic query to get a product's data, category, images, and main seller's inventory  
 class Product:
-    def __init__(self, id, name, price, available, category_name):
+    def __init__(self, id, name, price, quantity, category_name, image_links):
         self.id = id
         self.name = name
         self.price = price
-        self.available = available
+        self.quantity = quantity
         self.category_name = category_name
+        self.image_links = image_links or []
+
+    @staticmethod
+    def _add_images(rows):
+        result = []
+        for row in rows:
+            pid = row[0]
+            image_rows = app.db.execute(
+                "SELECT image_link FROM ProductImages WHERE pid = :pid ORDER BY order_index",
+                pid=pid
+            )
+            image_links = [r[0] for r in image_rows]
+            result.append(Product(*row, image_links))
+        return result
 
     @staticmethod
     def get(id):
@@ -15,15 +30,17 @@ class Product:
         """
         rows = app.db.execute(
             """
-            SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
-            FROM Products
-            JOIN Categories ON Products.cid = Categories.id
-            WHERE Products.id = :id
+                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
+                FROM Products
+                JOIN Categories ON Products.cid = Categories.id
+                LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
+                WHERE Products.id = :id 
             """,
             id=id
         )
 
-        return Product(*rows[0]) if rows else None
+        result = Product._add_images(rows)
+        return result[0] if result else None
 
     @staticmethod
     def get_all(available=True):
@@ -32,15 +49,16 @@ class Product:
         """
         rows = app.db.execute(
             """
-            SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
-            FROM Products
-            JOIN Categories ON Products.cid = Categories.id
-            WHERE available = :available
+                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
+                FROM Products
+                JOIN Categories ON Products.cid = Categories.id
+                LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
+                WHERE quantity > 0
             """,
             available=available
         )
 
-        return [Product(*row) for row in rows]
+        return Product._add_images(rows)
     
     @staticmethod
     def search(search):
@@ -50,14 +68,15 @@ class Product:
         formatted_search = f"%{search}%"
         rows = app.db.execute(
             """
-            SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
-            FROM Products
-            JOIN Categories ON Products.cid = Categories.id
-            WHERE Products.name LIKE :search
+                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
+                FROM Products
+                JOIN Categories ON Products.cid = Categories.id
+                LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
+                WHERE Products.name LIKE :search
             """,
             search=formatted_search
         )
-        return [Product(*row) for row in rows]
+        return Product._add_images(rows)
     
     @staticmethod
     def get_highest_k(k):
@@ -66,12 +85,13 @@ class Product:
         """
         rows = app.db.execute(
             """
-            SELECT Products.id, Products.name AS name, price, available, Categories.name as category_name
-            FROM Products
-            JOIN Categories ON Products.cid = Categories.id
-            WHERE True
-            ORDER BY Price DESC
-            LIMIT :k
+                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
+                FROM Products
+                JOIN Categories ON Products.cid = Categories.id
+                LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
+                WHERE True
+                ORDER BY price DESC
+                LIMIT :k
             """,
             k=k
         )

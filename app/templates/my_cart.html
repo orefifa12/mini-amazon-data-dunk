@@ -23,7 +23,7 @@
                     <th scope="row">{{ item.name }}</th>
                     <td>{{ item.price }}</td>
                     <td>{{ item.quantity }}</td>
-                    <td>{{ 'Yes' if item.available else 'No' }}</td>
+                    <td>{{ 'Yes' if item.available > 0 else 'No' }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

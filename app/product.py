@@ -26,6 +26,7 @@ def search():
 def product_page(product_id):
     product = Product.get(product_id)
     if product:
-      return render_template('product/product_page.html'
+      return render_template('product/product_page.html',
+                             product=product
       )
     
