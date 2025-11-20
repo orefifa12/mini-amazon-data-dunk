@@ -31,10 +31,20 @@ SELECT pg_catalog.setval('public.wishes_id_seq',
 SELECT pg_catalog.setval('public.purchases_id_seq',
                          (SELECT MAX(id)+1 FROM Purchases),
                          false);
+-- Load ProductFeedback, keeping only the most recent review per user-product pair
+CREATE TEMP TABLE temp_productfeedback (id INT, uid INT, pid INT, rating INT, review_text TEXT, time_submitted timestamp);
+\COPY temp_productfeedback FROM 'ProductFeedback.csv' WITH DELIMITER ',' NULL '' CSV;
 
-\COPY Feedback FROM 'Feedback.csv' WITH DELIMITER ',' NULL '' CSV;
-SELECT pg_catalog.setval('public.feedback_id_seq',
-                         (SELECT MAX(id)+1 FROM Feedback),
+-- Insert only the most recent review per (uid, pid) combination
+INSERT INTO ProductFeedback (uid, pid, rating, review_text, time_submitted)
+SELECT DISTINCT ON (uid, pid) uid, pid, rating, review_text, time_submitted
+FROM temp_productfeedback
+ORDER BY uid, pid, time_submitted DESC;
+
+DROP TABLE temp_productfeedback;
+
+SELECT pg_catalog.setval('public.productfeedback_id_seq',
+                         (SELECT MAX(id)+1 FROM ProductFeedback),
                          false);
 
 \COPY Inventory FROM 'Inventory.csv' WITH DELIMITER ',' NULL '' CSV;

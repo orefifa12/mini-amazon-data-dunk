@@ -102,3 +102,15 @@ class Product:
         ]
         return res
 
+    @staticmethod
+    def get_one_products_feedback(pid):
+        """
+        Get all feedback for a product.
+        """
+        rows = app.db.execute(
+            """
+            SELECT * FROM ProductFeedback WHERE pid = :pid
+            """,
+            pid=pid
+        )
+

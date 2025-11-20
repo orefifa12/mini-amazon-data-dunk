@@ -42,7 +42,6 @@
       background-color: #000 !important;
       color: #fff;
     }
-
   </style>
 </head>
 
@@ -51,13 +50,9 @@
     {% block msg %}
     <h1 style="color:aliceblue">Data Dunkazon</h1>
     <form id="productSearch" method="get" action="{{ url_for('product.search')}}">
-      <input
-        type="search"
-        name="search"
-        placeholder="Search For Product"
-        value="{{search if search is defined else ''}}"
-      />
-      <input type="submit" value="Search"/>
+      <input type="search" name="search" placeholder="Search For Product"
+        value="{{search if search is defined else ''}}" />
+      <input type="submit" value="Search" />
     </form>
     <div style="color: aliceblue; text-align: right; margin-bottom: 25px">
       {% if current_user.is_authenticated %}
@@ -69,10 +64,14 @@
       <br><br>
       <div style="margin: 10px 0;">
         <a href="{{ url_for('index.index') }}" type="button" class="btn btn-warning">Home</a>
-        <a href="{{ url_for('sellers.seller_inventory') }}" type="button" class="btn btn-warning">Seller Inventory Lookup</a>
-        <a href="{{ url_for('feedback.social_guru_search') }}" type="button" class="btn btn-warning"> Feedback Search</a>
+        <a href="{{ url_for('sellers.seller_inventory') }}" type="button" class="btn btn-warning">Seller Inventory
+          Lookup</a>
+        <!-- <a href="{{ url_for('product_feedback.all_reviews_search') }}" type="button" class="btn btn-warning"> Seller
+          Feedback
+        </a> -->
         <a href="{{ url_for('carts.get_cart') }}" type="button" class="btn btn-warning">My Cart</a>
         <a href="{{ url_for('wishlist.wishlist') }}" type="button" class="btn btn-warning">My Wishlist</a>
+        <a href="{{ url_for('product_feedback.my_feedback') }}" type="button" class="btn btn-warning">My Reviews</a>
       </div>
     </div>
     {% endblock %}

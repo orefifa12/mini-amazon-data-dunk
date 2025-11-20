@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-6 offset-md-3">
+            <h1 class="mb-4">Search User Reviews</h1>
+            <p class="lead">Enter a user ID to view their feedback</p>
+            
+            <form method="POST" action="{{ url_for('product_feedback.search_user_feedback') }}">
+                <div class="form-group">
+                    <label for="user_id">User ID:</label>
+                    <input type="number" class="form-control" id="user_id" name="user_id" required min="0" placeholder="Enter user ID">
+                </div>
+                <button type="submit" class="btn btn-primary">Search User Feedback</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
