@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<br><br>
+
+{% if product_info %}
+<h2>{{ product_info.name }}</h2>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <table class='table table-hover table-bordered'>
+                <tbody>
+                    <tr>
+                        <th scope="row">Product ID</th>
+                        <td>{{ product_info.id }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Category</th>
+                        <td>{{ product_info.category_name }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Price</th>
+                        <td>${{ "%.2f"|format(product_info.price) }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Availability</th>
+                        <td>{{ 'Available' if product_info.available else 'Out of Stock' }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<br><br>
+
+<!-- Feedback Section -->
+{% if current_user.is_authenticated %}
+<h3>Your Review</h3>
+<div class="container">
+    {% if user_feedback and user_feedback|length > 0 %}
+    <!-- User has existing feedback - show link to edit -->
+    {% set existing = user_feedback[0] %}
+    <p>You have already submitted a review.</p>
+    <p>
+        <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">Edit Your Review</a>
+    </p>
+    {% else %}
+    <!-- User doesn't have feedback - show link to submit -->
+    <p>
+        <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">Submit a Review</a>
+    </p>
+    {% endif %}
+</div>
+<br><br>
+{% else %}
+<p><a href="{{ url_for('users.login') }}">Log in</a> to submit a review!</p>
+<br><br>
+{% endif %}
+
+<!-- All Reviews Section -->
+<h3>All Reviews</h3>
+{% if feedback_form and feedback_form|length > 0 %}
+<div class="container">
+    <table class='table table-hover table-bordered'>
+        <thead class="thead-dark">
+            <tr>
+                <th scope="col">Rating</th>
+                <th scope="col">Review</th>
+                <th scope="col">Date Submitted</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for feedback in feedback_form %}
+            <tr>
+                <td>
+                    {% for i in range(feedback[3]) %}
+                    ★
+                    {% endfor %}
+                    {% for i in range(5 - feedback[3]) %}
+                    ☆
+                    {% endfor %}
+                    ({{ feedback[3] }}/5)
+                </td>
+                <td>{{ feedback[4] if feedback[4] else 'No review text provided.' }}</td>
+                <td>{{ feedback[5] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p>No reviews yet. Be the first to review this product!</p>
+{% endif %}
+
+{% else %}
+<p>Product not found.</p>
+{% endif %}
+
+{% endblock %}

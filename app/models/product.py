@@ -89,7 +89,7 @@ class Product:
         """
         rows = app.db.execute(
             """
-            SELECT * FROM Feedback WHERE pid = :pid
+            SELECT * FROM ProductFeedback WHERE pid = :pid
             """,
             pid=pid
         )

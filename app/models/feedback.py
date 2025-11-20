@@ -15,7 +15,7 @@ class Feedback:
         """Get the most recent feedback posts by a user ID"""
         rows = app.db.execute('''
 SELECT f.id, f.uid, f.pid, f.rating, f.review_text, f.time_submitted
-FROM Feedback f
+FROM ProductFeedback f
 WHERE f.uid = :uid
 ORDER BY f.time_submitted DESC
 LIMIT :limit
@@ -29,7 +29,7 @@ LIMIT :limit
         rows = app.db.execute('''
 SELECT f.id, f.uid, f.pid, f.rating, f.review_text, f.time_submitted,
        p.name as product_name, p.price as product_price
-FROM Feedback f
+FROM ProductFeedback f
 JOIN Products p ON f.pid = p.id
 WHERE f.uid = :uid
 ORDER BY f.time_submitted DESC
@@ -45,7 +45,7 @@ LIMIT :limit
 SELECT f.id, f.uid, f.pid, f.rating, f.review_text, f.time_submitted,
        p.name as product_name, p.price as product_price,
        u.firstname, u.lastname
-FROM Feedback f
+FROM ProductFeedback f
 JOIN Products p ON f.pid = p.id
 JOIN Users u ON f.uid = u.id
 ORDER BY f.time_submitted DESC
