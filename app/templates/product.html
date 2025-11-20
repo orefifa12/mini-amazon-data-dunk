@@ -9,7 +9,40 @@
 
 <div class="container">
     <div class="row">
-        <div class="col-md-8">
+        <!-- Product Images -->
+        {% if product_info.image_links and product_info.image_links|length > 0 %}
+        <div class="col-md-4">
+            <div style="margin-bottom: 20px;">
+                {% set current_image_idx = 0 %}
+                <img id="productImage" 
+                     src="{{ url_for('static', filename='product-images/' ~ product_info.image_links[0]) }}"
+                     style="width: 100%; max-width: 400px; height: auto; border: 1px solid #ddd; border-radius: 4px;"
+                     alt="{{ product_info.name }}">
+            </div>
+            {% if product_info.image_links|length > 1 %}
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                {% for image_link in product_info.image_links %}
+                <img src="{{ url_for('static', filename='product-images/' ~ image_link) }}"
+                     onclick="changeImage('{{ image_link }}')"
+                     style="width: 80px; height: 80px; object-fit: cover; cursor: pointer; border: 2px solid #ddd; border-radius: 4px; {% if loop.index0 == 0 %}border-color: #007bff;{% endif %}"
+                     alt="Thumbnail {{ loop.index }}">
+                {% endfor %}
+            </div>
+            <script>
+                function changeImage(imageLink) {
+                    document.getElementById('productImage').src = '/static/product-images/' + imageLink;
+                    // Update thumbnail borders
+                    document.querySelectorAll('[onclick^="changeImage"]').forEach(img => {
+                        img.style.borderColor = '#ddd';
+                    });
+                    event.target.style.borderColor = '#007bff';
+                }
+            </script>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <div class="col-md-{% if product_info.image_links and product_info.image_links|length > 0 %}8{% else %}12{% endif %}">
             <table class='table table-hover table-bordered'>
                 <tbody>
                     <tr>
@@ -26,7 +59,11 @@
                     </tr>
                     <tr>
                         <th scope="row">Availability</th>
-                        <td>{{ 'Available' if product_info.available else 'Out of Stock' }}</td>
+                        <td>{{ 'Available' if product_info.quantity and product_info.quantity > 0 else 'Out of Stock' }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Quantity</th>
+                        <td>{{ product_info.quantity or 0 }}</td>
                     </tr>
                 </tbody>
             </table>
