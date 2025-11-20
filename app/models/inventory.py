@@ -3,29 +3,52 @@ from .product import Product
 
 
 class Inventory:
+    def __init__(self, id, name, price, quantity):
+        self.id = id
+        self.name = name
+        self.price = price
+        self.quantity = quantity
+
     @staticmethod
     def products_for_seller(sid):
-        """Get all products with stock > 0 for a seller."""
-        rows = app.db.execute('''
-SELECT p.id, p.name, p.price, p.available, p.description, p.image_url, p.creator_id
-FROM Inventory i
-JOIN Products p ON p.id = i.pid
-WHERE i.sid = :sid AND i.quantity > 0
-ORDER BY p.name
-''', sid=sid)
+        """
+        Get all products a seller has in stock (>0) with rich product info.
+        """
+        rows = app.db.execute(
+            """
+            SELECT
+                p.id,
+                p.name,
+                i.price,
+                i.quantity,
+                NULL AS category_name,
+                p.description,
+                p.image_url,
+                p.available,
+                p.creator_id
+            FROM Inventory i
+            JOIN Products p ON p.id = i.pid
+            WHERE i.sid = :sid AND i.quantity > 0
+            ORDER BY p.name
+            """,
+            sid=sid,
+        )
         return [Product(*row) for row in rows]
 
     @staticmethod
     def list_with_quantity(sid):
-        """Return tuples (pid, name, base_price, available, quantity, seller_price) for a seller."""
+        """
+        Return tuples (pid, name, base_price, available, quantity, seller_price) for a seller.
+        """
         rows = app.db.execute(
-            '''
+            """
             SELECT p.id, p.name, p.price, p.available, i.quantity, i.price
             FROM Inventory i
             JOIN Products p ON p.id = i.pid
             WHERE i.sid = :sid
             ORDER BY p.name
-            ''', sid=sid
+            """,
+            sid=sid,
         )
         return rows
 
@@ -33,42 +56,44 @@ ORDER BY p.name
     def add_product(sid, pid, quantity, price):
         """
         Add a product to inventory with seller-specific price.
-        Prevents duplicates via composite PK.
+        Prevents duplicates via composite unique constraint.
         Validates quantity >= 0 and price >= 0.
         """
         quantity = int(quantity)
         price = float(price)
-        
+
         if quantity < 0:
             raise ValueError("Quantity must be >= 0")
         if price < 0:
             raise ValueError("Price must be >= 0")
-        
-        # Check if product exists
+
         product = Product.get(pid)
         if not product:
             raise ValueError("Invalid product ID")
-        
-        # Check for duplicate
+
         existing = app.db.execute(
-            '''SELECT quantity, price FROM Inventory WHERE sid = :sid AND pid = :pid''',
-            sid=sid, pid=pid
+            """SELECT id FROM Inventory WHERE sid = :sid AND pid = :pid""",
+            sid=sid,
+            pid=pid,
         )
-        
+
         if existing:
             raise ValueError(f"You are already selling '{product.name}'. Use update instead.")
-        
-        # Insert new inventory entry
+
         try:
             app.db.execute(
-                '''
+                """
                 INSERT INTO Inventory(sid, pid, quantity, price)
                 VALUES (:sid, :pid, :q, :price)
-                ''', sid=sid, pid=pid, q=quantity, price=price
+                """,
+                sid=sid,
+                pid=pid,
+                q=quantity,
+                price=price,
             )
         except Exception as e:
-            if 'duplicate' in str(e).lower() or 'unique' in str(e).lower():
-                raise ValueError(f"You are already selling this product")
+            if "duplicate" in str(e).lower() or "unique" in str(e).lower():
+                raise ValueError("You are already selling this product")
             raise
 
     @staticmethod
@@ -80,34 +105,35 @@ ORDER BY p.name
         """
         if quantity is None and price is None:
             raise ValueError("No changes provided")
-        
+
         updates = []
-        params = {'sid': sid, 'pid': pid}
-        
+        params = {"sid": sid, "pid": pid}
+
         if quantity is not None:
             quantity = int(quantity)
             if quantity < 0:
                 raise ValueError("Quantity must be >= 0")
             updates.append("quantity = :q")
-            params['q'] = quantity
-        
+            params["q"] = quantity
+
         if price is not None:
             price = float(price)
             if price < 0:
                 raise ValueError("Price must be >= 0")
             updates.append("price = :price")
-            params['price'] = price
-        
+            params["price"] = price
+
         set_clause = ", ".join(updates)
         rows_affected = app.db.execute(
-            f'''
-            UPDATE Inventory 
+            f"""
+            UPDATE Inventory
             SET {set_clause}
             WHERE sid = :sid AND pid = :pid
-            RETURNING sid
-            ''', **params
+            RETURNING id
+            """,
+            **params,
         )
-        
+
         if not rows_affected:
             raise ValueError("Product not found in your inventory")
 
@@ -117,34 +143,38 @@ ORDER BY p.name
         Remove a product from seller's inventory.
         Only allowed if no pending orders reference it.
         """
-        # Check for pending orders
         pending = app.db.execute(
-            '''
-            SELECT COUNT(*) FROM OrderItems
+            """
+            SELECT COUNT(*)
+            FROM OrderItems
             WHERE seller_id = :sid AND product_id = :pid AND status = 'pending'
-            ''', sid=sid, pid=pid
+            """,
+            sid=sid,
+            pid=pid,
         )
-        
+
         if pending and pending[0][0] > 0:
             raise ValueError("Cannot delete: you have pending orders for this product")
-        
+
         rows_affected = app.db.execute(
-            '''DELETE FROM Inventory WHERE sid = :sid AND pid = :pid RETURNING sid''',
-            sid=sid, pid=pid
+            """DELETE FROM Inventory WHERE sid = :sid AND pid = :pid RETURNING id""",
+            sid=sid,
+            pid=pid,
         )
-        
+
         if not rows_affected:
             raise ValueError("Product not found in your inventory")
-    
+
     @staticmethod
     def get_price(sid, pid):
         """Get seller's price for a product."""
         rows = app.db.execute(
-            '''SELECT price FROM Inventory WHERE sid = :sid AND pid = :pid''',
-            sid=sid, pid=pid
+            """SELECT price FROM Inventory WHERE sid = :sid AND pid = :pid""",
+            sid=sid,
+            pid=pid,
         )
         return rows[0][0] if rows else None
-    
+
     @staticmethod
     def check_and_deduct(sid, pid, quantity):
         """
@@ -155,18 +185,21 @@ ORDER BY p.name
         quantity = int(quantity)
         if quantity <= 0:
             return False
-        
+
         rows_affected = app.db.execute(
-            '''
+            """
             UPDATE Inventory
             SET quantity = quantity - :q
             WHERE sid = :sid AND pid = :pid AND quantity >= :q
             RETURNING quantity
-            ''', sid=sid, pid=pid, q=quantity
+            """,
+            sid=sid,
+            pid=pid,
+            q=quantity,
         )
-        
+
         return len(rows_affected) > 0
-    
+
     @staticmethod
     def restore_stock(sid, pid, quantity):
         """
@@ -176,12 +209,14 @@ ORDER BY p.name
         quantity = int(quantity)
         if quantity <= 0:
             return
-        
+
         app.db.execute(
-            '''
+            """
             UPDATE Inventory
             SET quantity = quantity + :q
             WHERE sid = :sid AND pid = :pid
-            ''', sid=sid, pid=pid, q=quantity
+            """,
+            sid=sid,
+            pid=pid,
+            q=quantity,
         )
-

@@ -1,143 +1,237 @@
-from flask import current_app as app, jsonify
+from flask import current_app as app
+
 
 class Product:
-    def __init__(self, id, name, price, available, description=None, image_url=None, creator_id=None):
+    def __init__(
+        self,
+        id,
+        name,
+        price=None,
+        quantity=None,
+        category_name=None,
+        description=None,
+        image_url=None,
+        available=None,
+        creator_id=None,
+        image_links=None,
+    ):
         self.id = id
         self.name = name
         self.price = price
-        self.available = available
+        self.quantity = quantity
+        self.category_name = category_name
         self.description = description
         self.image_url = image_url
+        self.available = available
         self.creator_id = creator_id
+        self.image_links = image_links or []
+
+    @staticmethod
+    def _attach_images(rows):
+        """Attach ordered image links for each product row."""
+        products = []
+        for row in rows:
+            pid = row[0]
+            image_rows = app.db.execute(
+                """
+                SELECT image_link
+                FROM ProductImages
+                WHERE pid = :pid
+                ORDER BY order_index
+                """,
+                pid=pid,
+            )
+            image_links = [r[0] for r in image_rows]
+            products.append(Product(*row, image_links))
+        return products
+
+    @staticmethod
+    def _base_select(where_clause="", extra_params=None, order_clause="ORDER BY p.name"):
+        """Reusable select for fetching product metadata and seller details."""
+        params = extra_params or {}
+        rows = app.db.execute(
+            f"""
+            SELECT
+                p.id,
+                p.name,
+                COALESCE(i.price, p.price) AS display_price,
+                COALESCE(i.quantity, 0) AS quantity,
+                c.name AS category_name,
+                p.description,
+                p.image_url,
+                p.available,
+                p.creator_id
+            FROM Products p
+            LEFT JOIN Categories c ON p.cid = c.id
+            LEFT JOIN Inventory i
+                ON p.id = i.pid AND (
+                    (p.main_sid IS NOT NULL AND i.sid = p.main_sid)
+                    OR (p.main_sid IS NULL AND i.sid = p.creator_id)
+                )
+            {where_clause}
+            {order_clause}
+            """,
+            **params,
+        )
+        return rows
 
     @staticmethod
     def get(id):
         """
-        Retrieve a single product by ID.
+        Retrieve a single product by ID including its images and metadata.
         """
-        rows = app.db.execute(
-            """
-            SELECT id, name, price, available, description, image_url, creator_id
-            FROM Products
-            WHERE id = :id
-            """,
-            id=id
-        )
-
-        return Product(*rows[0]) if rows else None
+        rows = Product._base_select("WHERE p.id = :id", {"id": id}, order_clause="")
+        products = Product._attach_images(rows)
+        return products[0] if products else None
 
     @staticmethod
     def get_all(available=True):
         """
-        Retrieve all products, filtered by availability.
+        Retrieve all products, optionally filtered by availability.
         """
-        rows = app.db.execute(
-            """
-            SELECT id, name, price, available, description, image_url, creator_id
-            FROM Products
-            WHERE available = :available
-            ORDER BY name
-            """,
-            available=available
+        where = []
+        params = {}
+        if available is not None:
+            where.append("p.available = :available")
+            params["available"] = available
+        where_sql = f"WHERE {' AND '.join(where)}" if where else ""
+        rows = Product._base_select(
+            where_sql,
+            params,
+            order_clause="ORDER BY p.name",
         )
+        return Product._attach_images(rows)
 
-        return [Product(*row) for row in rows]
-    
+    @staticmethod
+    def search(search):
+        """
+        Search by product name (case-insensitive).
+        """
+        formatted = f"%{search}%"
+        rows = Product._base_select(
+            "WHERE p.name ILIKE :search",
+            {"search": formatted},
+            order_clause="ORDER BY p.name",
+        )
+        return Product._attach_images(rows)
+
     @staticmethod
     def get_highest_k(k):
         """
-        Get the inputted # of higheest cost products.
+        Get the top-k highest priced products.
         """
-        rows = app.db.execute(
-            """
-            SELECT id, name, price, available
-            FROM Products
-            WHERE True
-            ORDER BY Price DESC
-            LIMIT :k
-            """,
-            k=k
+        rows = Product._base_select(
+            "",
+            {"k": k},
+            order_clause="ORDER BY display_price DESC NULLS LAST LIMIT :k",
         )
-        # Update to allow for jsonifying files
-        res = [
-            {"id": r[0], "name": r[1], "price": r[2], "available": r[3]}
+        return [
+            {
+                "id": r[0],
+                "name": r[1],
+                "price": r[2],
+                "available": r[7],
+                "category_name": r[4],
+            }
             for r in rows
         ]
-        return res
-    
+
     @staticmethod
-    def create(name, description, price, creator_id, image_url=None):
+    def create(
+        name,
+        description,
+        price,
+        creator_id,
+        image_url=None,
+        available=True,
+        cid=None,
+        main_sid=None,
+    ):
         """
-        Create a new product. Only the creator can edit it later.
-        Validates name uniqueness.
+        Create a new product entry. Only the creator can edit later.
         """
         if not name or not name.strip():
             raise ValueError("Product name is required")
         if price is None or float(price) < 0:
             raise ValueError("Price must be >= 0")
-        
+
         try:
             rows = app.db.execute(
                 """
-                INSERT INTO Products(name, description, price, image_url, creator_id, available)
-                VALUES(:name, :description, :price, :image_url, :creator_id, TRUE)
-                RETURNING id, name, price, available, description, image_url, creator_id
+                INSERT INTO Products
+                    (name, description, price, image_url, available, creator_id, cid, main_sid)
+                VALUES
+                    (:name, :description, :price, :image_url, :available, :creator_id, :cid, :main_sid)
+                RETURNING id
                 """,
                 name=name.strip(),
                 description=description.strip() if description else None,
                 price=float(price),
                 image_url=image_url.strip() if image_url else None,
-                creator_id=creator_id
+                available=available,
+                creator_id=creator_id,
+                cid=cid,
+                main_sid=main_sid,
             )
-            return Product(*rows[0]) if rows else None
+            new_id = rows[0][0]
+            return Product.get(new_id)
         except Exception as e:
-            # Handle duplicate name constraint
-            if 'unique' in str(e).lower() or 'duplicate' in str(e).lower():
+            if "unique" in str(e).lower() or "duplicate" in str(e).lower():
                 raise ValueError(f"Product name '{name}' already exists")
             raise
-    
+
     @staticmethod
-    def update(product_id, creator_id, name=None, description=None, price=None, image_url=None, available=None):
+    def update(
+        product_id,
+        creator_id,
+        name=None,
+        description=None,
+        price=None,
+        image_url=None,
+        available=None,
+        cid=None,
+        main_sid=None,
+    ):
         """
-        Update product fields. Only creator can update.
+        Update product fields. Only the creator can update.
         """
-        # Verify creator ownership
         product = Product.get(product_id)
         if not product:
             raise ValueError("Product not found")
         if product.creator_id != creator_id:
             raise PermissionError("Only the product creator can edit this product")
-        
+
         updates = []
-        params = {'id': product_id}
-        
+        params = {"id": product_id}
+
+        def add_update(column, value_key, value):
+            updates.append(f"{column} = :{value_key}")
+            params[value_key] = value
+
         if name is not None:
-            updates.append("name = :name")
-            params['name'] = name.strip()
+            add_update("name", "name", name.strip())
         if description is not None:
-            updates.append("description = :description")
-            params['description'] = description.strip()
+            add_update("description", "description", description.strip())
         if price is not None:
-            updates.append("price = :price")
-            params['price'] = float(price)
+            add_update("price", "price", float(price))
         if image_url is not None:
-            updates.append("image_url = :image_url")
-            params['image_url'] = image_url.strip() if image_url else None
+            add_update("image_url", "image_url", image_url.strip() if image_url else None)
         if available is not None:
-            updates.append("available = :available")
-            params['available'] = available
-        
+            add_update("available", "available", available)
+        if cid is not None:
+            add_update("cid", "cid", cid)
+        if main_sid is not None:
+            add_update("main_sid", "main_sid", main_sid)
+
         if not updates:
             return product
-        
+
         app.db.execute(
             f"""
             UPDATE Products
             SET {', '.join(updates)}
             WHERE id = :id
             """,
-            **params
+            **params,
         )
         return Product.get(product_id)
-
-

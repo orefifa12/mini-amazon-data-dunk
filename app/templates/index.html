@@ -10,7 +10,9 @@
     <tr>
       <th scope="col">Product ID</th>
       <th scope="col">Product Name</th>
+      <th scope="col">Category</th>
       <th scope="col">Price</th>
+      <th scope="col"></th>
     </tr>
   </thead>
   <tbody>
@@ -18,7 +20,14 @@
     <tr>
       <th scope="row">{{product.id}}</th>
       <td>{{product.name}}</td>
+      <td>{{product.category_name}}</td>
       <td>{{product.price}}</td>
+      <td>
+        <form action="{{ url_for('wishlist.wishlist_add', product_id=product.id) }}"
+              method="POST">
+          <input type="submit" value="Add to Wishlist"/>
+        </form>
+      </td>
     </tr>
     {% endfor %}
   </tbody>
@@ -28,7 +37,7 @@
 <!-- Added table for most expensive products -->
 <h2>Find Most Expensive Products</h2>
 <div style="padding: 2px 0px">
-  <form id="mostExpensiveProductsForm" method="get" action="{{ url_for('index.get_highest_cost_k')}}">
+  <form id="mostExpensiveProductsForm" method="get" action="{{ url_for('product.get_highest_cost_k')}}">
     <input type="number" name="val" required placeholder="Number of outputs" min="0" />
     <button type="submit">Search</button>
   </form>
@@ -38,6 +47,7 @@
     <tr>
       <th scope="col">Purchase ID</th>
       <th scope="col">Product Name</th>
+      <th scope="col">Category</th>
       <th scope="col">Price</th>
       <th scope="col">Availability</th>
     </tr>
@@ -62,6 +72,7 @@
             <tr>
               <th scope="row">${product.id}</th>
               <td>${product.name}</td>
+              <td>${product.category_name}</td>
               <td>${product.price}</td>
               <td>${product.available ? 'Yes' : 'No'}</td>
             </tr>

@@ -1,6 +1,6 @@
-1,vanilla ice cream,A delicious vanilla ice cream,2.99,,t,0
-2,chocolate ice cream,Rich chocolate ice cream,2.99,,t,0
-3,strawberry ice cream,Sweet strawberry ice cream,2.99,,t,0
-4,6-pack of paycheck pilsners,Six pack of premium beer,11.49,,t,0
-5,seven fabergé easter eggs,Luxury collectible eggs,1199000.00,,t,0
-6,painting - the storm on the sea of galilee,Famous artwork,44000000.00,,t,0
+1,vanilla ice cream,A delicious vanilla ice cream,2.99,,true,0,9,0,0,0
+2,chocolate ice cream,Rich chocolate ice cream,2.99,,true,0,9,0,0,0
+3,strawberry ice cream,Sweet strawberry ice cream,2.99,,true,0,9,0,0,0
+4,6-pack of paycheck pilsners,Six pack of premium beer,11.49,,true,2,9,2,0,0
+5,seven fabergé easter eggs,Luxury collectible eggs,1199000.00,,true,2,13,1,0,0
+6,painting - the storm on the sea of galilee,Famous artwork,44000000.00,,true,2,16,1,0,0
