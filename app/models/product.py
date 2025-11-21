@@ -2,13 +2,15 @@ from flask import current_app as app, jsonify
 
 # Generic query to get a product's data, category, images, and main seller's inventory  
 class Product:
-    def __init__(self, id, name, price, quantity, category_name, image_links):
+    def __init__(self, id, name, price, quantity, category_name, image_links, review_count, review_score):
         self.id = id
         self.name = name
         self.price = price
         self.quantity = quantity
         self.category_name = category_name
         self.image_links = image_links or []
+        self.review_count = review_count
+        self.review_score = review_score
 
     @staticmethod
     def _add_images(rows):
@@ -30,7 +32,7 @@ class Product:
         """
         rows = app.db.execute(
             """
-                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
+                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name, review_count, review_score
                 FROM Products
                 JOIN Categories ON Products.cid = Categories.id
                 LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
@@ -49,7 +51,7 @@ class Product:
         """
         rows = app.db.execute(
             """
-                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
+                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name, review_count, review_score
                 FROM Products
                 JOIN Categories ON Products.cid = Categories.id
                 LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
@@ -68,7 +70,7 @@ class Product:
         formatted_search = f"%{search}%"
         rows = app.db.execute(
             """
-                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
+                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name, review_count, review_score
                 FROM Products
                 JOIN Categories ON Products.cid = Categories.id
                 LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
@@ -85,7 +87,7 @@ class Product:
         """
         rows = app.db.execute(
             """
-                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
+                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name, review_count, review_score
                 FROM Products
                 JOIN Categories ON Products.cid = Categories.id
                 LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid

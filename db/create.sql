@@ -82,3 +82,5 @@ CREATE TABLE Carts (
     quantity INT DEFAULT 1 NOT NULL CHECK (quantity >= 1),
     PRIMARY KEY (uid, iid)
 );
+
+\i triggers.sql

@@ -31,7 +31,7 @@ def product_page(product_id):
     if current_user.is_authenticated:
         user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, product_id)
     if product:
-      return render_template('product.html',
+      return render_template('product/product_page.html',
                              product_info=product,
                              feedback_form=all_feedback,
                              user_feedback=user_feedback)
