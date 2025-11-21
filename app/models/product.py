@@ -12,7 +12,7 @@ class Product:
         cid=None,
         description=None,
         available=None,
-        creator_id=None,
+        main_sid=None,
         image_links=None,
     ):
         self.id = id
@@ -23,7 +23,7 @@ class Product:
         self.cid = cid
         self.description = description
         self.available = available
-        self.creator_id = creator_id
+        self.main_sid = main_sid
         self.image_links = image_links or []
 
     @staticmethod
@@ -111,14 +111,11 @@ class Product:
                 p.cid,
                 p.description,
                 p.available,
-                p.creator_id
+                p.main_sid
             FROM Products p
             LEFT JOIN Categories c ON p.cid = c.id
             LEFT JOIN Inventory i
-                ON p.id = i.pid AND (
-                    (p.main_sid IS NOT NULL AND i.sid = p.main_sid)
-                    OR (p.main_sid IS NULL AND i.sid = p.creator_id)
-                )
+                ON p.id = i.pid AND p.main_sid = i.sid
             {where_clause}
             {order_clause}
             """,
@@ -181,7 +178,7 @@ class Product:
                 "id": r[0],
                 "name": r[1],
                 "price": r[2],
-                "available": r[8],
+                "available": r[7],
                 "category_name": r[4],
             }
             for r in rows
@@ -192,8 +189,6 @@ class Product:
         name,
         description,
         price,
-        creator_id,
-        image_url=None,
         image_urls=None,
         available=True,
         cid=None,
@@ -209,32 +204,28 @@ class Product:
         if cid is None:
             raise ValueError("Category is required")
 
-        # Default main seller to creator if not provided
         if main_sid is None:
-            main_sid = creator_id
+            raise ValueError("Main seller is required")
 
         try:
             rows = app.db.execute(
                 """
                 INSERT INTO Products
-                    (name, description, price, available, creator_id, cid, main_sid)
+                    (name, description, price, available, cid, main_sid)
                 VALUES
-                    (:name, :description, :price, :available, :creator_id, :cid, :main_sid)
+                    (:name, :description, :price, :available, :cid, :main_sid)
                 RETURNING id
                 """,
                 name=name.strip(),
                 description=description.strip() if description else None,
                 price=float(price),
                 available=available,
-                creator_id=creator_id,
                 cid=int(cid),
                 main_sid=main_sid,
             )
             new_id = rows[0][0]
             # Store images into ProductImages
             links = []
-            if image_url:
-                links.append(image_url)
             if image_urls:
                 links.extend(image_urls)
             Product._add_image_links(new_id, links)
@@ -247,11 +238,10 @@ class Product:
     @staticmethod
     def update(
         product_id,
-        creator_id,
+        owner_id,
         name=None,
         description=None,
         price=None,
-        image_url=None,
         image_urls=None,
         available=None,
         cid=None,
@@ -263,7 +253,7 @@ class Product:
         product = Product.get(product_id)
         if not product:
             raise ValueError("Product not found")
-        if product.creator_id != creator_id:
+        if product.main_sid != owner_id:
             raise PermissionError("Only the product creator can edit this product")
 
         updates = []
@@ -279,8 +269,6 @@ class Product:
             add_update("description", "description", description.strip())
         if price is not None:
             add_update("price", "price", float(price))
-        if image_url is not None:
-            add_update("image_url", "image_url", image_url.strip() if image_url else None)
         if available is not None:
             add_update("available", "available", available)
         if cid is not None:
@@ -301,8 +289,6 @@ class Product:
         )
         # Also add new image links if provided
         links = []
-        if image_url:
-            links.append(image_url)
         if image_urls:
             links.extend(image_urls)
         Product._add_image_links(product_id, links)

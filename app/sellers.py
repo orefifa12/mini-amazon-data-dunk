@@ -149,7 +149,7 @@ def create_product():
                 name=name,
                 description=description,
                 price=price,
-                creator_id=current_user.id,
+                main_sid=current_user.id,
                 image_urls=extra_images,
                 cid=cid
             )
@@ -172,7 +172,7 @@ def edit_product(product_id):
     if not product:
         flash('Product not found', 'danger')
         return redirect(url_for('sellers.seller_inventory'))
-    if product.creator_id != current_user.id:
+    if (getattr(product, 'main_sid', None)) != current_user.id:
         flash('Only the creator can edit this product.', 'danger')
         return redirect(url_for('sellers.seller_inventory'))
 

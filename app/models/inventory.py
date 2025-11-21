@@ -22,10 +22,10 @@ class Inventory:
                 i.price,
                 i.quantity,
                 NULL AS category_name,
+                p.cid,
                 p.description,
-                p.image_url,
                 p.available,
-                p.creator_id
+                p.main_sid
             FROM Inventory i
             JOIN Products p ON p.id = i.pid
             WHERE i.sid = :sid AND i.quantity > 0
