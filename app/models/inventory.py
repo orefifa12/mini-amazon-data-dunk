@@ -53,23 +53,31 @@ class Inventory:
         return rows
 
     @staticmethod
-    def add_product(sid, pid, quantity, price):
+    def add_product(sid, pid, quantity, price=None):
         """
         Add a product to inventory with seller-specific price.
         Prevents duplicates via composite unique constraint.
         Validates quantity >= 0 and price >= 0.
         """
         quantity = int(quantity)
-        price = float(price)
 
         if quantity < 0:
             raise ValueError("Quantity must be >= 0")
-        if price < 0:
-            raise ValueError("Price must be >= 0")
 
         product = Product.get(pid)
         if not product:
             raise ValueError("Invalid product ID")
+
+        # If seller didn't provide a price, fall back to the product's base price
+        if price is None or str(price).strip() == "":
+            price = product.price
+        else:
+            price = float(price)
+
+        if price is None:
+            raise ValueError("Price is required for this product")
+        if price < 0:
+            raise ValueError("Price must be >= 0")
 
         existing = app.db.execute(
             """SELECT id FROM Inventory WHERE sid = :sid AND pid = :pid""",

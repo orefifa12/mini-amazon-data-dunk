@@ -59,7 +59,7 @@ def seller_inventory():
 def add_inventory():
     """
     Add a product to seller's inventory.
-    Requires: product_id, quantity, price.
+    Requires: product_id, quantity. Price optional (defaults to base price).
     Prevents duplicates and validates inputs.
     """
     sid = current_user.id
@@ -67,7 +67,8 @@ def add_inventory():
     try:
         pid = int(request.form['pid'])
         qty = int(request.form.get('quantity', '0'))
-        price = float(request.form.get('price', '0'))
+        price_raw = request.form.get('price', '').strip()
+        price = float(price_raw) if price_raw != '' else None
         
         Inventory.add_product(sid, pid, qty, price)
         flash('Product added to your inventory successfully!', 'success')
@@ -138,9 +139,10 @@ def create_product():
     if request.method == 'POST':
         try:
             name = request.form.get('name', '').strip()
-            description = request.form.get('description', '').strip()
+            # Description/images intentionally ignored per updated requirements
+            description = None
             price = float(request.form.get('price', '0'))
-            image_url = request.form.get('image_url', '').strip()
+            extra_images = []
             cid = int(request.form.get('cid'))
             
             product = Product.create(
@@ -148,7 +150,7 @@ def create_product():
                 description=description,
                 price=price,
                 creator_id=current_user.id,
-                image_url=image_url if image_url else None,
+                image_urls=extra_images,
                 cid=cid
             )
             
@@ -179,9 +181,10 @@ def edit_product(product_id):
     if request.method == 'POST':
         try:
             name = request.form.get('name', '').strip()
-            description = request.form.get('description', '').strip()
+            # Description/images intentionally ignored per updated requirements
+            description = None
             price_raw = request.form.get('price', '').strip()
-            image_url = request.form.get('image_url', '').strip()
+            extra_images = []
             cid = int(request.form.get('cid'))
             available = request.form.get('available') == 'on'
 
@@ -191,7 +194,7 @@ def edit_product(product_id):
                 name=name,
                 description=description,
                 price=float(price_raw) if price_raw else None,
-                image_url=image_url if image_url else None,
+                image_urls=extra_images,
                 available=available,
                 cid=cid
             )

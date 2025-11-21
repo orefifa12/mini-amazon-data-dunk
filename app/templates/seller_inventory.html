@@ -43,8 +43,8 @@
               </div>
               <div class="form-group">
                 <label for="price">Your Selling Price ($)</label>
-                <input type="number" step="0.01" class="form-control" id="price" name="price" placeholder="0.00" min="0" required>
-                <small class="form-text text-muted">Set your own price for this product</small>
+                <input type="number" step="0.01" class="form-control" id="price" name="price" placeholder="Leave blank to use base price" min="0">
+                <small class="form-text text-muted">Optional. Leave blank to use the base price.</small>
               </div>
               <button type="submit" class="btn btn-primary">Add to Inventory</button>
             </form>
@@ -93,7 +93,7 @@
                          name="price"
                          form="inventory-form-{{ product.id }}"
                          value="{{ '%.2f'|format(product.seller_price) }}"
-                         required>
+                         placeholder="Use current price">
                 </div>
               </td>
               <td>

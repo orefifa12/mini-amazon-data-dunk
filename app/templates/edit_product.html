@@ -45,21 +45,10 @@
             </div>
 
             <div class="form-group">
-              <label for="description">Description</label>
-              <textarea class="form-control" id="description" name="description" rows="4">{{ product.description or '' }}</textarea>
-            </div>
-            
-            <div class="form-group">
               <label for="price">Base/Reference Price ($) *</label>
               <input type="number" step="0.01" class="form-control" id="price" name="price" 
                      min="0" required value="{{ '%.2f'|format(product.price or 0) }}">
               <small class="form-text text-muted">You can set different selling prices in your inventory</small>
-            </div>
-            
-            <div class="form-group">
-              <label for="image_url">Image URL (optional)</label>
-              <input type="url" class="form-control" id="image_url" name="image_url" 
-                     value="{{ product.image_url or '' }}">
             </div>
 
             <div class="form-group form-check">

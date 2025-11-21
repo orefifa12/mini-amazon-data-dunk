@@ -11,7 +11,6 @@ class Product:
         category_name=None,
         cid=None,
         description=None,
-        image_url=None,
         available=None,
         creator_id=None,
         image_links=None,
@@ -23,7 +22,6 @@ class Product:
         self.category_name = category_name
         self.cid = cid
         self.description = description
-        self.image_url = image_url
         self.available = available
         self.creator_id = creator_id
         self.image_links = image_links or []
@@ -43,17 +41,38 @@ class Product:
                 """,
                 pid=pid,
             )
-            image_links = [r[0] for r in image_rows]
-            if not image_links and len(row) > 7 and row[7]:
-                image_links = [row[7]]
+            raw_links = [r[0] for r in image_rows]
+            # Accept hosted URLs or local filenames with an extension
+            image_links = []
+            for l in raw_links:
+                if not l:
+                    continue
+                if l.startswith("http://") or l.startswith("https://"):
+                    image_links.append(l)
+                elif "." in l:
+                    image_links.append(l)
             products.append(Product(*row, image_links))
         return products
 
     @staticmethod
-    def _add_image_link(pid, image_url):
-        """Insert image URL into ProductImages, ignoring duplicates."""
-        if not image_url:
+    def _clean_image_link(link):
+        if not link:
+            return None
+        link = link.strip()
+        if not link:
+            return None
+        if link.startswith("http://") or link.startswith("https://"):
+            return link
+        if "." in link:  # simple extension check for static filenames
+            return link
+        return None
+
+    @staticmethod
+    def _add_image_links(pid, image_links):
+        """Insert multiple image links into ProductImages with incremental order, skipping invalid/dupes."""
+        if not image_links:
             return
+        # Determine next order index once
         next_idx_rows = app.db.execute(
             """
             SELECT COALESCE(MAX(order_index)+1, 0) FROM ProductImages WHERE pid = :pid
@@ -61,16 +80,21 @@ class Product:
             pid=pid,
         )
         next_idx = next_idx_rows[0][0] if next_idx_rows else 0
-        app.db.execute(
-            """
-            INSERT INTO ProductImages (pid, image_link, order_index)
-            VALUES (:pid, :link, :idx)
-            ON CONFLICT (pid, image_link) DO NOTHING
-            """,
-            pid=pid,
-            link=image_url.strip(),
-            idx=next_idx,
-        )
+        for link in image_links:
+            cleaned = Product._clean_image_link(link)
+            if not cleaned:
+                continue
+            app.db.execute(
+                """
+                INSERT INTO ProductImages (pid, image_link, order_index)
+                VALUES (:pid, :link, :idx)
+                ON CONFLICT (pid, image_link) DO NOTHING
+                """,
+                pid=pid,
+                link=cleaned,
+                idx=next_idx,
+            )
+            next_idx += 1
 
     @staticmethod
     def _base_select(where_clause="", extra_params=None, order_clause="ORDER BY p.name"):
@@ -86,7 +110,6 @@ class Product:
                 c.name AS category_name,
                 p.cid,
                 p.description,
-                p.image_url,
                 p.available,
                 p.creator_id
             FROM Products p
@@ -171,6 +194,7 @@ class Product:
         price,
         creator_id,
         image_url=None,
+        image_urls=None,
         available=True,
         cid=None,
         main_sid=None,
@@ -193,24 +217,27 @@ class Product:
             rows = app.db.execute(
                 """
                 INSERT INTO Products
-                    (name, description, price, image_url, available, creator_id, cid, main_sid)
+                    (name, description, price, available, creator_id, cid, main_sid)
                 VALUES
-                    (:name, :description, :price, :image_url, :available, :creator_id, :cid, :main_sid)
+                    (:name, :description, :price, :available, :creator_id, :cid, :main_sid)
                 RETURNING id
                 """,
                 name=name.strip(),
                 description=description.strip() if description else None,
                 price=float(price),
-                image_url=image_url.strip() if image_url else None,
                 available=available,
                 creator_id=creator_id,
                 cid=int(cid),
                 main_sid=main_sid,
             )
             new_id = rows[0][0]
-            # Store image into ProductImages if provided
+            # Store images into ProductImages
+            links = []
             if image_url:
-                Product._add_image_link(new_id, image_url)
+                links.append(image_url)
+            if image_urls:
+                links.extend(image_urls)
+            Product._add_image_links(new_id, links)
             return Product.get(new_id)
         except Exception as e:
             if "unique" in str(e).lower() or "duplicate" in str(e).lower():
@@ -225,6 +252,7 @@ class Product:
         description=None,
         price=None,
         image_url=None,
+        image_urls=None,
         available=None,
         cid=None,
         main_sid=None,
@@ -271,9 +299,13 @@ class Product:
             """,
             **params,
         )
-        # Also add new image link if provided
+        # Also add new image links if provided
+        links = []
         if image_url:
-            Product._add_image_link(product_id, image_url)
+            links.append(image_url)
+        if image_urls:
+            links.extend(image_urls)
+        Product._add_image_links(product_id, links)
         return Product.get(product_id)
 
     @staticmethod
