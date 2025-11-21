@@ -44,8 +44,33 @@ class Product:
                 pid=pid,
             )
             image_links = [r[0] for r in image_rows]
+            if not image_links and len(row) > 7 and row[7]:
+                image_links = [row[7]]
             products.append(Product(*row, image_links))
         return products
+
+    @staticmethod
+    def _add_image_link(pid, image_url):
+        """Insert image URL into ProductImages, ignoring duplicates."""
+        if not image_url:
+            return
+        next_idx_rows = app.db.execute(
+            """
+            SELECT COALESCE(MAX(order_index)+1, 0) FROM ProductImages WHERE pid = :pid
+            """,
+            pid=pid,
+        )
+        next_idx = next_idx_rows[0][0] if next_idx_rows else 0
+        app.db.execute(
+            """
+            INSERT INTO ProductImages (pid, image_link, order_index)
+            VALUES (:pid, :link, :idx)
+            ON CONFLICT (pid, image_link) DO NOTHING
+            """,
+            pid=pid,
+            link=image_url.strip(),
+            idx=next_idx,
+        )
 
     @staticmethod
     def _base_select(where_clause="", extra_params=None, order_clause="ORDER BY p.name"):
@@ -133,7 +158,7 @@ class Product:
                 "id": r[0],
                 "name": r[1],
                 "price": r[2],
-                "available": r[7],
+                "available": r[8],
                 "category_name": r[4],
             }
             for r in rows
@@ -160,6 +185,10 @@ class Product:
         if cid is None:
             raise ValueError("Category is required")
 
+        # Default main seller to creator if not provided
+        if main_sid is None:
+            main_sid = creator_id
+
         try:
             rows = app.db.execute(
                 """
@@ -179,6 +208,9 @@ class Product:
                 main_sid=main_sid,
             )
             new_id = rows[0][0]
+            # Store image into ProductImages if provided
+            if image_url:
+                Product._add_image_link(new_id, image_url)
             return Product.get(new_id)
         except Exception as e:
             if "unique" in str(e).lower() or "duplicate" in str(e).lower():
@@ -239,6 +271,9 @@ class Product:
             """,
             **params,
         )
+        # Also add new image link if provided
+        if image_url:
+            Product._add_image_link(product_id, image_url)
         return Product.get(product_id)
 
     @staticmethod

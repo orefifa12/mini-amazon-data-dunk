@@ -13,11 +13,19 @@
         flex-direction: column;
       "
     >
-      <img
-        id="productImage"
-        style="width: 100%; height: 100%; object-fit: contain; transition: opacity 0.3s ease; opacity: 1;"
-        src="{{ url_for('static', filename='product-images/' ~ product.image_links[idx])}}"
-      />
+      {% if product.image_links %}
+        {% set active_link = product.image_links[idx] %}
+        <img
+          id="productImage"
+          style="width: 100%; height: 100%; object-fit: contain; transition: opacity 0.3s ease; opacity: 1;"
+          src="{% if active_link and (active_link.startswith('http://') or active_link.startswith('https://')) %}{{ active_link }}{% else %}{{ url_for('static', filename='product-images/' ~ active_link) }}{% endif %}"
+          data-images='{{ product.image_links|tojson }}'
+        />
+      {% else %}
+        <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border: 1px dashed #ccc;">
+          <span class="text-muted">No image available</span>
+        </div>
+      {% endif %}
       <div style="display: flex; flex-direction: row; justify-content: space-between;">
         <button 
           style="
@@ -46,20 +54,27 @@
   <script>
     const imagesArr = {{ product.image_links | tojson }};
     let idx = {{ idx }};
+    const img = document.getElementById("productImage");
+    function resolveSrc(link) {
+      if (!link) return '';
+      if (link.startsWith('http://') || link.startsWith('https://')) return link;
+      return `/static/product-images/${link}`;
+    }
     function updateIdx(val) {
-      const img = document.getElementById("productImage");
+      if (!imagesArr.length || !img) return;
       img.style.opacity = 0;
       setTimeout(() => {
         idx = (idx + val + imagesArr.length) % imagesArr.length;
-        img.src = "/static/product-images/" + imagesArr[idx];
+        img.src = resolveSrc(imagesArr[idx]);
         img.style.opacity = 1;
       }, 50);
     }
   </script>
 
   <div style="display: flex; flex-direction: column; width: 40%">
-    <h3>{{product.name}}</h2> 
-    <body>Lorem ipsum dolor sit amet consectetur adipisicing elit. Eveniet deleniti error quos eius natus nam dolorum, a, rem, porro laborum ipsa consequatur delectus vero dolore perspiciatis sequi facilis doloribus quasi!</body>
+    <h3>{{product.name}}</h3> 
+    <p class="text-muted">{{ product.category_name or 'Uncategorized' }}</p>
+    <p>{{ product.description or 'No description provided.' }}</p>
   </div>
 
   <div style="border: 0.1rem solid black; width: 20%; padding: 1rem">
