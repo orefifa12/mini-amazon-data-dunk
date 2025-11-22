@@ -53,6 +53,7 @@ class RegistrationForm(FlaskForm):
     firstname = StringField('First Name', validators=[DataRequired()])
     lastname = StringField('Last Name', validators=[DataRequired()])
     email = StringField('Email', validators=[DataRequired(), Email()])
+    address = StringField('Address', validators = [DataRequired()])
     password = PasswordField('Password', validators=[DataRequired()])
     password2 = PasswordField(
         'Repeat Password', validators=[DataRequired(),
@@ -63,6 +64,50 @@ class RegistrationForm(FlaskForm):
         if User.email_exists(email.data):
             raise ValidationError('Already a user with this email.')
 
+class AccountForm(FlaskForm):
+    firstname = StringField('First Name', validators=[DataRequired()])
+    lastname  = StringField('Last Name', validators=[DataRequired()])
+    email     = StringField('Email', validators=[DataRequired(), Email()])
+    address   = StringField('Address')    
+    new_password  = PasswordField('New Password')  
+    new_password2 = PasswordField(
+        'Repeat New Password',
+        validators=[EqualTo('new_password', message='Passwords must match')]
+    )
+    submit = SubmitField('Update')
+
+@bp.route('/account', methods=['GET', 'POST'])
+@login_required
+def account():
+    form = AccountForm()
+    if request.method == 'GET':
+        form.firstname.data = current_user.firstname
+        form.lastname.data  = current_user.lastname
+        form.email.data     = current_user.email
+
+        if hasattr(current_user, 'address'):
+            form.address.data = current_user.address or ''
+
+    if form.validate_on_submit():
+        if User.email_already_taken(form.email.data, current_user.id):
+            form.email.errors.append('That email address is already in use.')
+        else:
+            new_pw = form.new_password.data.strip() if form.new_password.data else None
+
+
+            updated = User.update_profile(
+                current_user.id,
+                form.email.data,
+                form.firstname.data,
+                form.lastname.data,
+                form.address.data,
+                new_password=new_pw
+            )
+
+            flash('Account updated successfully.')
+            return redirect(url_for('users.account'))
+
+    return render_template('account.html', title='My Account', form=form)
 
 @bp.route('/register', methods=['GET', 'POST'])
 def register():
@@ -73,7 +118,8 @@ def register():
         if User.register(form.email.data,
                          form.password.data,
                          form.firstname.data,
-                         form.lastname.data):
+                         form.lastname.data,
+                         form.address.data):
             flash('Congratulations, you are now a registered user!')
             return redirect(url_for('users.login'))
     return render_template('register.html', title='Register', form=form)
