@@ -12,7 +12,7 @@
             <thead class="thead-dark">
                 <tr>
                 <th scope="col">Product Name</th>
-                <th scope="col">Price</th>
+                <th scope="col">Total Price</th>
                 <th scope="col">Quantity</th>
                 <th scope="col">Available</th>
                 </tr>
@@ -21,14 +21,12 @@
                 {% for item in cartInfo %}
                 <tr>
                     <th scope="row">{{ item.name }}</th>
-                    <td>{{ item.price }}</td>
+                    <td>${{ "%.2f"|format(item.price * item.quantity) }}</td>
                     <td>
-                        <form action="{{ url_for('carts.decrement_quantity', inventory_id=item.iid) }}" method="POST" style="display: inline;">
-                            <button type="submit">-</button>
-                        </form>
-                        {{ item.quantity }}
-                        <form action="{{ url_for('carts.increment_quantity', inventory_id=item.iid) }}" method="POST" style="display: inline;">
-                            <button type="submit">+</button>
+                        <form action="{{ url_for('carts.update_quantity', inventory_id=item.iid) }}" method="POST" style="display: inline;">
+                            <input type="number" name="quantity" value="{{ item.quantity }}" min="0" max="{{ item.available }}" 
+                                   style="width: 80px; text-align: center; padding: 5px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px;" 
+                                   onchange="this.form.submit()">
                         </form>
                     </td>
                     <td>{{ 'Yes' if item.available > 0 else 'No' }}</td>
