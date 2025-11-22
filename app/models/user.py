@@ -6,16 +6,19 @@ from .. import login
 
 
 class User(UserMixin):
-    def __init__(self, id, email, firstname, lastname):
+    def __init__(self, id, email, firstname, lastname, address=None, balance=0.0, is_seller=False):
         self.id = id
         self.email = email
         self.firstname = firstname
         self.lastname = lastname
+        self.address = address
+        self.balance = balance
+        self.is_seller = is_seller
 
     @staticmethod
     def get_by_auth(email, password):
         rows = app.db.execute("""
-SELECT password, id, email, firstname, lastname
+SELECT password, id, email, firstname, lastname, address, balance, is_seller
 FROM Users
 WHERE email = :email
 """,
@@ -31,29 +34,26 @@ WHERE email = :email
     @staticmethod
     def email_exists(email):
         rows = app.db.execute("""
-SELECT email
-FROM Users
-WHERE email = :email
-""",
-                              email=email)
+            SELECT email
+            FROM Users
+            WHERE email = :email
+            """, email=email)
         return len(rows) > 0
 
     @staticmethod
-    def register(email, password, firstname, lastname):
+    def register(email, password, firstname, lastname, address):
         try:
             rows = app.db.execute("""
-INSERT INTO Users(email, password, firstname, lastname)
-VALUES(:email, :password, :firstname, :lastname)
+INSERT INTO Users(email, password, firstname, lastname, address)
+VALUES(:email, :password, :firstname, :lastname, :address)
 RETURNING id
 """,
                                   email=email,
                                   password=generate_password_hash(password),
-                                  firstname=firstname, lastname=lastname)
+                                  firstname=firstname, lastname=lastname, address = address)
             id = rows[0][0]
             return User.get(id)
         except Exception as e:
-            # likely email already in use; better error checking and reporting needed;
-            # the following simply prints the error to the console:
             print(str(e))
             return None
 
@@ -61,9 +61,55 @@ RETURNING id
     @login.user_loader
     def get(id):
         rows = app.db.execute("""
-SELECT id, email, firstname, lastname
+SELECT id, email, firstname, lastname, address, balance, is_seller
 FROM Users
 WHERE id = :id
 """,
                               id=id)
         return User(*(rows[0])) if rows else None
+
+    @staticmethod   
+    def email_already_taken(email, uid):
+        rows = app.db.execute("""
+        SELECT 1
+        FROM Users
+        WHERE email = :email AND id <> :uid
+    """, email=email, uid=uid)
+        return len(rows) > 0
+
+    @staticmethod
+    def update_profile(uid, email, firstname, lastname, address, new_password=None):
+        if new_password:
+            hashed_pw = generate_password_hash(new_password)
+            rows = app.db.execute("""
+                UPDATE Users
+                SET email = :email,
+                    password = :password,
+                    firstname = :firstname,
+                    lastname = :lastname,
+                    address = :address
+                WHERE id = :uid
+                RETURNING id, email, firstname, lastname, address
+            """,
+            uid=uid,
+            email=email,
+            password=hashed_pw,
+            firstname=firstname,
+            lastname=lastname,
+            address=address)
+        else:
+            rows = app.db.execute("""
+                UPDATE Users
+                SET email = :email,
+                    firstname = :firstname,
+                    lastname = :lastname,
+                    address = :address
+                WHERE id = :uid
+                RETURNING id, email, firstname, lastname, address
+            """,
+            uid=uid,
+            email=email,
+            firstname=firstname,
+            lastname=lastname,
+            address=address)
+        return User(*rows[0]) if rows else None

@@ -64,15 +64,20 @@
       <br><br>
       <div style="margin: 10px 0;">
         <a href="{{ url_for('index.index') }}" type="button" class="btn btn-warning">Home</a>
-        <a href="{{ url_for('sellers.seller_inventory') }}" type="button" class="btn btn-warning">Seller Inventory
-          Lookup</a>
-        <!-- <a href="{{ url_for('product_feedback.all_reviews_search') }}" type="button" class="btn btn-warning"> Seller
-          Feedback
-        </a> -->
+        {% if current_user.is_authenticated and current_user.is_seller %}
+          <a href="{{ url_for('sellers.seller_inventory') }}" type="button" class="btn btn-warning">My Inventory</a>
+          <a href="{{ url_for('sellers.seller_orders') }}" type="button" class="btn btn-warning">My Orders (Seller)</a>
+        {% endif %}
+        <a href="{{ url_for('product_feedback.all_reviews_search') }}" type="button" class="btn btn-warning">Feedback Search</a>
         <a href="{{ url_for('carts.get_cart') }}" type="button" class="btn btn-warning">My Cart</a>
         <a href="{{ url_for('wishlist.wishlist') }}" type="button" class="btn btn-warning">My Wishlist</a>
         <a href="{{ url_for('product_feedback.my_feedback') }}" type="button" class="btn btn-warning">My Reviews</a>
       </div>
+      {% if current_user.is_authenticated and (not current_user.is_seller) %}
+        <form method="post" action="{{ url_for('users.become_seller') }}">
+          <button type="submit" class="btn btn-sm btn-outline-info">Become a Seller</button>
+        </form>
+      {% endif %}
     </div>
     {% endblock %}
   </div>
