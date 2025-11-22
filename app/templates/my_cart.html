@@ -12,7 +12,7 @@
             <thead class="thead-dark">
                 <tr>
                 <th scope="col">Product Name</th>
-                <th scope="col">Total Price</th>
+                <th scope="col">Price</th>
                 <th scope="col">Quantity</th>
                 <th scope="col">Available</th>
                 </tr>
@@ -21,7 +21,7 @@
                 {% for item in cartInfo %}
                 <tr>
                     <th scope="row">{{ item.name }}</th>
-                    <td>${{ "%.2f"|format(item.price * item.quantity) }}</td>
+                    <td>${{ "%.2f"|format(item.price) }}</td>
                     <td>
                         <form action="{{ url_for('carts.update_quantity', inventory_id=item.iid) }}" method="POST" style="display: inline;">
                             <input type="number" name="quantity" value="{{ item.quantity }}" min="0" max="{{ item.available }}" 
@@ -33,7 +33,22 @@
                 </tr>
                 {% endfor %}
             </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3" style="text-align: right; font-weight: bold;">Subtotal:</td>
+                    <td style="font-weight: bold;">
+                        {% set ns = namespace(subtotal=0) %}
+                        {% for item in cartInfo %}
+                            {% set ns.subtotal = ns.subtotal + (item.price * item.quantity) %}
+                        {% endfor %}
+                        ${{ "%.2f"|format(ns.subtotal) }}
+                    </td>
+                </tr>
+            </tfoot>
             </table>
+            <div style="text-align: right; margin-top: 20px;">
+                <button type="button" class="btn btn-primary" style="padding: 10px 30px; font-size: 16px;">Checkout</button>
+            </div>
         {% else %}
             <p style="margin-top: 15px;">No items in cart.</p>
         {% endif %}
