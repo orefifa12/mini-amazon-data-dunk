@@ -38,9 +38,8 @@ def seller_inventory():
             'id': r[0], 
             'name': r[1], 
             'base_price': r[2], 
-            'available': r[3], 
-            'quantity': r[4],
-            'seller_price': r[5]  # seller-specific price
+            'quantity': r[3],
+            'seller_price': r[4]  # seller-specific price
         } for r in rows
     ]
     

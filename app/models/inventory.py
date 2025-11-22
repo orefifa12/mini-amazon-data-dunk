@@ -21,10 +21,8 @@ class Inventory:
                 p.name,
                 i.price,
                 i.quantity,
-                NULL AS category_name,
                 p.cid,
                 p.description,
-                p.available,
                 p.main_sid
             FROM Inventory i
             JOIN Products p ON p.id = i.pid
@@ -38,11 +36,11 @@ class Inventory:
     @staticmethod
     def list_with_quantity(sid):
         """
-        Return tuples (pid, name, base_price, available, quantity, seller_price) for a seller.
+        Return tuples (pid, name, base_price, quantity, seller_price) for a seller.
         """
         rows = app.db.execute(
             """
-            SELECT p.id, p.name, p.price, p.available, i.quantity, i.price
+            SELECT p.id, p.name, i.price, i.quantity, i.price
             FROM Inventory i
             JOIN Products p ON p.id = i.pid
             WHERE i.sid = :sid

@@ -118,6 +118,7 @@ class Product:
         """
         Search by product name (case-insensitive).
         """
+        formatted_search = f"%{search}%"
         rows = app.db.execute(
             """
             SELECT
@@ -135,7 +136,7 @@ class Product:
             WHERE Products.name LIKE :search
             ORDER BY Products.name
             """,
-            search=search
+            search=formatted_search
         )
         return Product._add_images(rows)
 

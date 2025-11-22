@@ -33,7 +33,11 @@
                 <select class="form-control" id="pid" name="pid" required>
                   <option value="">-- Choose a product --</option>
                   {% for p in addable %}
-                    <option value="{{ p.id }}">{{ p.name }} (Base: ${{ '%.2f'|format(p.price) }})</option>
+                  <option value="{{ p.id }}">
+                    {{ p.name }} (Base: {{ p.price is not none 
+                      and ('$%.2f'|format(p.price)) 
+                      or 'N/A' }})
+                  </option>
                   {% endfor %}
                 </select>
               </div>

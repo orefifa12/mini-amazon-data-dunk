@@ -18,6 +18,7 @@ def get_highest_cost_k():
 def search():
     search = request.args.get("search")
     products = Product.search(search)
+    print(products)
     return render_template('product/product_search.html',
                            products=products,
                            search=search
