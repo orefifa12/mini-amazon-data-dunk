@@ -5,8 +5,8 @@
 <div class="container mt-4">
     <div class="row">
         <div class="col-md-12">
-            <h1 class="mb-4">{{ user.firstname }} {{ user.lastname }}'s Feedback</h1>
-            <p class="lead">Recent feedback posts by this user</p>
+            <h1 class="mb-4">{{ user.firstname }} {{ user.lastname }}'s Reviews</h1>
+            <p class="lead">Recent reviews by this user</p>
 
             {% if feedback_data %}
             <div class="feedback-container">
@@ -35,12 +35,10 @@
                                     <p class="card-text">
                                         <strong>💰 Price:</strong> ${{ feedback.product_price }}<br>
                                         <strong>🆔 Product ID:</strong> {{ feedback.pid }}<br>
-                                        <strong>📅 Posted:</strong> {{ feedback.time_submitted.strftime('%Y-%m-%d
+                                        <strong>📅 Posted:</strong> {{
+                                        feedback.time_submitted.strftime('%Y-%m-%d
                                         %H:%M') }}
                                     </p>
-                                </div>
-                                <div class="col-md-4 text-right">
-                                    <span class="badge badge-secondary">Feedback #{{ feedback.id }}</span>
                                 </div>
                             </div>
 
@@ -69,7 +67,7 @@
             {% endif %}
 
             <div class="mt-4">
-                <a href="{{ url_for('feedback.social_guru_search') }}" class="btn btn-warning">
+                <a href="{{ url_for('product_feedback.all_reviews_search') }}" class="btn btn-warning">
                     🔍 Search Another User
                 </a>
                 <a href="{{ url_for('index.index') }}" class="btn btn-primary ml-2">

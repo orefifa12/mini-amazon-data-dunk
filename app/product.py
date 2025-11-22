@@ -1,0 +1,39 @@
+from flask import render_template, request, jsonify, Blueprint
+from flask_login import current_user
+from .models.product import Product
+from .models.product_feedback import ProductFeedback
+
+bp = Blueprint('product', __name__)
+
+@bp.route('/get_highest_cost_k', methods=['GET'])
+def get_highest_cost_k():
+    # get highestCostProducts based on input
+    inputtedVal = request.args.get("val", type=int)
+    highestCostProducts = Product.get_highest_k(inputtedVal)
+    print(highestCostProducts)
+    # return 
+    return jsonify(highestCostProducts)
+
+@bp.route('/search/', methods=['GET'])
+def search():
+    search = request.args.get("search")
+    products = Product.search(search)
+    print(products)
+    return render_template('product/product_search.html',
+                           products=products,
+                           search=search
+                           )
+
+@bp.route('/product/<int:product_id>', methods=['GET'])
+def product_page(product_id):
+    product = Product.get(product_id)
+    all_feedback = ProductFeedback.get_all_by_pid(product_id) # get all feedback for the product
+    user_feedback = None
+    if current_user.is_authenticated:
+        user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, product_id)
+    if product:
+      return render_template('product.html',
+                             product_info=product,
+                             feedback_form=all_feedback,
+                             user_feedback=user_feedback)
+    

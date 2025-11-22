@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<br><br>
+<h2>Wishlist</h2>
+{% if current_user.is_authenticated %}
+<table class='table table-hover table-bordered container'>
+  <thead class="thead-dark">
+    <tr>
+      <th scope="col">Product ID</th>
+      <th scope="col">Time Added</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for wish in wishlist%}
+    <tr>
+      <td>{{wish.pid}}</td>
+      <td>{{humanize_time(wish.time_added)}}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Please sign in to see your wishlist.</p>
+{% endif %}
+
+{% endblock %}

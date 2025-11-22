@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+<br/>
+<div style="display: flex; justify-content: space-between;">
+  {% set idx = idx | default(0) %}
+    <div
+      style="
+        width: 34%;
+        aspect-ratio: 1/1;
+        justify-content: start;
+        display: flex;
+        flex-direction: column;
+      "
+    >
+      <img
+        id="productImage"
+        style="width: 100%; height: 100%; object-fit: contain; transition: opacity 0.3s ease; opacity: 1;"
+        src="{{ url_for('static', filename='product-images/' ~ product.image_links[idx])}}"
+      />
+      <div style="display: flex; flex-direction: row; justify-content: space-between;">
+        <button 
+          style="
+            margin-left: 2px;
+            background-color: transparent; 
+            border-width: 0; width: 10%;
+            aspect-ratio: 1/1;
+          "
+          onclick="updateIdx(-1)"
+          >
+          &lt;
+        </button>
+        <button 
+          style="
+            margin-right: 2px;
+            background-color: transparent; 
+            border-width: 0; width: 10%;
+            aspect-ratio: 1/1;
+          "
+          onclick="updateIdx(1)"
+          >
+          &gt;
+        </button>
+      </div>
+    </div>
+  <script>
+    const imagesArr = {{ product.image_links | tojson }};
+    let idx = {{ idx }};
+    function updateIdx(val) {
+      const img = document.getElementById("productImage");
+      img.style.opacity = 0;
+      setTimeout(() => {
+        idx = (idx + val + imagesArr.length) % imagesArr.length;
+        img.src = "/static/product-images/" + imagesArr[idx];
+        img.style.opacity = 1;
+      }, 50);
+    }
+  </script>
+
+  <div style="display: flex; flex-direction: column; width: 40%">
+    <h3>{{product.name}}</h2> 
+    <body>Lorem ipsum dolor sit amet consectetur adipisicing elit. Eveniet deleniti error quos eius natus nam dolorum, a, rem, porro laborum ipsa consequatur delectus vero dolore perspiciatis sequi facilis doloribus quasi!</body>
+  </div>
+
+  <div style="border: 0.1rem solid black; width: 20%; padding: 1rem">
+    ${{product.price}}
+
+    <form action="{{ url_for('wishlist.wishlist_add', product_id=product.id) }}"
+          method="POST">
+      <input type="submit" value="Add to Wishlist"/>
+    </form>
+  </div>
+</div>
+{% endblock %}

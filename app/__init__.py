@@ -9,7 +9,7 @@ login.login_view = 'users.login'
 
 
 def create_app():
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder='static')
     app.config.from_object(Config)
 
     app.db = DB(app)
@@ -24,4 +24,15 @@ def create_app():
     from .sellers import bp as sellers_bp
     app.register_blueprint(sellers_bp)
 
+    from .carts import bp as carts_bp
+    app.register_blueprint(carts_bp)
+
+    from .wishlist import bp as wishlist_bp
+    app.register_blueprint(wishlist_bp)
+
+    from .product import bp as product_bp
+    app.register_blueprint(product_bp)
+
+    from .product_feedback import bp as product_feedback_bp
+    app.register_blueprint(product_feedback_bp)
     return app
