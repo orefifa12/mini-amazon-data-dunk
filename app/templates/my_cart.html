@@ -22,7 +22,15 @@
                 <tr>
                     <th scope="row">{{ item.name }}</th>
                     <td>{{ item.price }}</td>
-                    <td>{{ item.quantity }}</td>
+                    <td>
+                        <form action="{{ url_for('carts.decrement_quantity', inventory_id=item.iid) }}" method="POST" style="display: inline;">
+                            <button type="submit">-</button>
+                        </form>
+                        {{ item.quantity }}
+                        <form action="{{ url_for('carts.increment_quantity', inventory_id=item.iid) }}" method="POST" style="display: inline;">
+                            <button type="submit">+</button>
+                        </form>
+                    </td>
                     <td>{{ 'Yes' if item.available > 0 else 'No' }}</td>
                 </tr>
                 {% endfor %}
