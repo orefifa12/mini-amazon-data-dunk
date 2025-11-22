@@ -1,116 +1,315 @@
-from flask import current_app as app, jsonify
+from flask import current_app as app
 
-# Generic query to get a product's data, category, images, and main seller's inventory  
+
 class Product:
-    def __init__(self, id, name, price, quantity, category_name, image_links):
+    def __init__(
+        self, id, name, price=None,
+        quantity=None,
+        category_name=None,
+        description=None,
+        main_sid=None,
+        image_links=None,
+    ):
         self.id = id
         self.name = name
         self.price = price
         self.quantity = quantity
         self.category_name = category_name
+        self.description = description
+        self.main_sid = main_sid
         self.image_links = image_links or []
 
     @staticmethod
     def _add_images(rows):
+        """Attach ordered image links for each product row."""
         result = []
         for row in rows:
             pid = row[0]
-            image_rows = app.db.execute(
-                "SELECT image_link FROM ProductImages WHERE pid = :pid ORDER BY order_index",
-                pid=pid
+            image_links = app.db.execute(
+                """
+                SELECT image_link
+                FROM ProductImages
+                WHERE pid = :pid
+                ORDER BY order_index
+                """,
+                pid=pid,
             )
-            image_links = [r[0] for r in image_rows]
+            image_links = [r[0] for r in image_links]
             result.append(Product(*row, image_links))
         return result
 
     @staticmethod
     def get(id):
         """
-        Retrieve a single product by Product ID.
+        Retrieve a single product by ID including its images and metadata.
         """
         rows = app.db.execute(
             """
-                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
-                FROM Products
-                JOIN Categories ON Products.cid = Categories.id
-                LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
-                WHERE Products.id = :id 
+            SELECT
+                Products.id,
+                Products.name AS name,
+                Inventory.price AS price,
+                Inventory.quantity AS quantity,
+                Categories.name as category_name,
+                description,
+                main_sid
+            FROM Products
+            LEFT JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.id = Inventory.pid
+                                AND Products.main_sid = Inventory.sid
+            WHERE Products.id = :id
             """,
             id=id
         )
-
-        result = Product._add_images(rows)
-        return result[0] if result else None
+        products = Product._add_images(rows)
+        return products[0] if products else None
 
     @staticmethod
-    def get_all(available=True):
+    def get_all():
         """
-        Retrieve all products, filtered by availability.
+        Retrieve all products.
         """
         rows = app.db.execute(
             """
-                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
-                FROM Products
-                JOIN Categories ON Products.cid = Categories.id
-                LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
-                WHERE quantity > 0
+            SELECT
+                Products.id,
+                Products.name AS name,
+                Inventory.price AS price,
+                Inventory.quantity AS quantity,
+                Categories.name as category_name,
+                description,
+                main_sid
+            FROM Products
+            LEFT JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.id = Inventory.pid
+                                AND Products.main_sid = Inventory.sid
+            ORDER BY Products.name
             """,
-            available=available
         )
-
         return Product._add_images(rows)
-    
+
+    @staticmethod
+    def get_all_available():
+        """
+        Retrieve all products.
+        """
+        rows = app.db.execute(
+            """
+            SELECT
+                Products.id,
+                Products.name AS name,
+                Inventory.price AS price,
+                Inventory.quantity AS quantity,
+                Categories.name as category_name,
+                description,
+                main_sid
+            FROM Products
+            LEFT JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.id = Inventory.pid
+                                AND Products.main_sid = Inventory.sid
+            WHERE Inventory.quantity > 0
+            ORDER BY Products.name
+            """
+        )
+        return Product._add_images(rows)
+
     @staticmethod
     def search(search):
         """
-        Get products based on search input
+        Search by product name (case-insensitive).
         """
         formatted_search = f"%{search}%"
         rows = app.db.execute(
             """
-                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
-                FROM Products
-                JOIN Categories ON Products.cid = Categories.id
-                LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
-                WHERE Products.name LIKE :search
+            SELECT
+                Products.id,
+                Products.name AS name,
+                Inventory.price AS price,
+                Inventory.quantity AS quantity,
+                Categories.name as category_name,
+                description,
+                main_sid
+            FROM Products
+            LEFT JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.id = Inventory.pid
+                                AND Products.main_sid = Inventory.sid
+            WHERE Products.name LIKE :search
+            ORDER BY Products.name
             """,
             search=formatted_search
         )
         return Product._add_images(rows)
-    
+
     @staticmethod
     def get_highest_k(k):
         """
-        Get the inputted # of higheest cost products.
+        Get the top-k highest priced products.
         """
         rows = app.db.execute(
             """
-                SELECT Products.id, Products.name AS name, Inventory.price AS price, quantity, Categories.name as category_name
-                FROM Products
-                JOIN Categories ON Products.cid = Categories.id
-                LEFT JOIN Inventory ON Products.main_sid = Inventory.sid AND Products.id = Inventory.pid
-                WHERE True
-                ORDER BY price DESC
-                LIMIT :k
+            SELECT
+                Products.id,
+                Products.name AS name,
+                Inventory.price AS price,
+                Inventory.quantity AS quantity,
+                Categories.name as category_name,
+                description,
+                main_sid
+            FROM Products
+            LEFT JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.id = Inventory.pid
+                                AND Products.main_sid = Inventory.sid
+            ORDER BY price DESC NULLS LAST LIMIT :k
             """,
             k=k
         )
-        # Update to allow for jsonifying files
-        res = [
-            {"id": r[0], "name": r[1], "price": r[2], "available": r[3], "category_name": r[4]}
+        return [
+            {
+                "id": r[0],
+                "name": r[1],
+                "price": r[2],
+                "available": r[3],
+                "category_name": r[4],
+            }
             for r in rows
         ]
-        return res
+
+    @staticmethod
+    def create(
+        name,
+        description,
+        price,
+        image_urls=None,
+        quantity=0,
+        cid=None,
+        main_sid=None,
+    ):
+        """
+        Create a new product entry.
+        """
+        if not name or not name.strip():
+            raise ValueError("Product name is required")
+        if description is None or not description.strip():
+            raise ValueError("Product description is required")
+        if cid is None:
+            raise ValueError("Category is required")
+        if len(image_urls) > 5:
+            raise ValueError("Product can ony have up to 5 photos") 
+        if main_sid is None:
+            raise ValueError("Seller is required")
+        if price is None or float(price) < 0:
+            raise ValueError("Price must be >= 0")
+        if quantity is None or quantity < 0:
+            raise ValueError("Quanaity must be >= 0")
+
+        try:
+            rows = app.db.execute(
+                """
+                INSERT INTO Products
+                    (name, description, cid, main_sid)
+                VALUES
+                    (:name, :description, :cid, :main_sid)
+                RETURNING id
+                """,
+                name=name.strip(),
+                description=description.strip() if description else None,
+                cid=int(cid),
+                main_sid=main_sid,
+            )
+            new_id = rows[0][0]
+
+            inventory = app.db.execute(
+                """
+                INSERT INTO Inventory
+                    (sid, pid, quantity, price)
+                VALUES
+                    (:sid, :pid, :quantity, :price)
+                """,
+                sid=main_sid,
+                pid=new_id,
+                quantity=int(quantity),
+                price=float(price)
+            )
+
+            # TODO: logic to add images when creating
+            # Need to add on seller's page first
+
+            return Product.get(new_id)
+        except Exception as e:
+            if "unique" in str(e).lower() or "duplicate" in str(e).lower():
+                raise ValueError(f"Product with name '{name}' already exists")
+            raise
+
+    @staticmethod
+    def update(
+        product_id,
+        user_id,
+        name=None,
+        description=None,
+        image_urls=None,
+        cid=None,
+        main_sid=None,
+    ):
+        """
+        Update product fields. Only the creator can update.
+        """
+        product = Product.get(product_id)
+        if not product:
+            raise ValueError("Product not found")
+        if product.main_sid != user_id:
+            raise PermissionError("Only the product creator can edit this product")
+
+        updates = []
+        params = {"id": product_id}
+
+        def _add_update(column, value_key, value):
+            updates.append(f"{column} = :{value_key}")
+            params[value_key] = value
+
+        if name is not None:
+            _add_update("name", "name", name.strip())
+        if description is not None:
+            _add_update("description", "description", description.strip())
+        if cid is not None:
+            _add_update("cid", "cid", cid)
+        if main_sid is not None:
+            _add_update("main_sid", "main_sid", main_sid)
+
+        if not updates:
+            return product
+
+        app.db.execute(
+            f"""
+            UPDATE Products
+            SET {', '.join(updates)}
+            WHERE id = :id
+            """,
+            **params,
+        )
+        # TODO: function to add images when uploaded
+        return Product.get(product_id)
+
+    @staticmethod
+    def list_categories():
+        """Return all categories' id and name."""
+        rows = app.db.execute(
+            """
+            SELECT id, name
+            FROM Categories
+            ORDER BY name
+            """
+        )
+        return rows
 
     @staticmethod
     def get_one_products_feedback(pid):
-        """
-        Get all feedback for a product.
-        """
+        """Get all feedback for a product."""
         rows = app.db.execute(
             """
-            SELECT * FROM ProductFeedback WHERE pid = :pid
+            SELECT *
+            FROM ProductFeedback
+            WHERE pid = :pid
             """,
-            pid=pid
+            pid=pid,
         )
-
+        return rows

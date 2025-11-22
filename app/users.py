@@ -1,5 +1,5 @@
 from flask import render_template, redirect, url_for, flash, request, jsonify
-from werkzeug.urls import url_parse
+from urllib.parse import urlparse
 from flask_login import login_user, logout_user, current_user, login_required
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, BooleanField, SubmitField
@@ -42,7 +42,7 @@ def login():
             return redirect(url_for('users.login'))
         login_user(user)
         next_page = request.args.get('next')
-        if not next_page or url_parse(next_page).netloc != '':
+        if not next_page or urlparse(next_page).netloc != '':
             next_page = url_for('index.index')
 
         return redirect(next_page)
@@ -94,4 +94,30 @@ def purchases(uid):
 @bp.route('/logout')
 def logout():
     logout_user()
+    return redirect(url_for('index.index'))
+
+
+@bp.route('/become-seller', methods=['POST'])
+@login_required
+def become_seller():
+    """
+    Allow a logged-in user to mark themselves as a seller.
+    Updates the Users.is_seller flag and refreshes the session user.
+    """
+    # Update flag in DB
+    app.db.execute(
+        """
+        UPDATE Users
+        SET is_seller = TRUE
+        WHERE id = :uid
+        """,
+        uid=current_user.id,
+    )
+    # Refresh current_user state
+    refreshed = User.get(current_user.id)
+    if refreshed:
+        login_user(refreshed)
+        flash('You are now marked as a seller.', 'success')
+    else:
+        flash('Could not update seller status.', 'danger')
     return redirect(url_for('index.index'))

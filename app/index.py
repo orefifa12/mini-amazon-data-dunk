@@ -11,7 +11,7 @@ bp = Blueprint('index', __name__)
 @bp.route('/')
 def index():
     # get all available products for sale:
-    products = Product.get_all(True)
+    products = Product.get_all_available()
     # setup for initial top 5 most exensive products
     highestCostProducts = Product.get_highest_k(5)
     # find the products current user has bought:
