@@ -3,15 +3,10 @@ from flask import current_app as app
 
 class Product:
     def __init__(
-        self,
-        id,
-        name,
-        price=None,
+        self, id, name, price=None,
         quantity=None,
         category_name=None,
-        cid=None,
         description=None,
-        available=None,
         main_sid=None,
         image_links=None,
     ):
@@ -20,19 +15,17 @@ class Product:
         self.price = price
         self.quantity = quantity
         self.category_name = category_name
-        self.cid = cid
         self.description = description
-        self.available = available
         self.main_sid = main_sid
         self.image_links = image_links or []
 
     @staticmethod
-    def _attach_images(rows):
+    def _add_images(rows):
         """Attach ordered image links for each product row."""
-        products = []
+        result = []
         for row in rows:
             pid = row[0]
-            image_rows = app.db.execute(
+            image_links = app.db.execute(
                 """
                 SELECT image_link
                 FROM ProductImages
@@ -41,144 +34,140 @@ class Product:
                 """,
                 pid=pid,
             )
-            raw_links = [r[0] for r in image_rows]
-            # Accept hosted URLs or local filenames with an extension
-            image_links = []
-            for l in raw_links:
-                if not l:
-                    continue
-                if l.startswith("http://") or l.startswith("https://"):
-                    image_links.append(l)
-                elif "." in l:
-                    image_links.append(l)
-            products.append(Product(*row, image_links))
-        return products
-
-    @staticmethod
-    def _clean_image_link(link):
-        if not link:
-            return None
-        link = link.strip()
-        if not link:
-            return None
-        if link.startswith("http://") or link.startswith("https://"):
-            return link
-        if "." in link:  # simple extension check for static filenames
-            return link
-        return None
-
-    @staticmethod
-    def _add_image_links(pid, image_links):
-        """Insert multiple image links into ProductImages with incremental order, skipping invalid/dupes."""
-        if not image_links:
-            return
-        # Determine next order index once
-        next_idx_rows = app.db.execute(
-            """
-            SELECT COALESCE(MAX(order_index)+1, 0) FROM ProductImages WHERE pid = :pid
-            """,
-            pid=pid,
-        )
-        next_idx = next_idx_rows[0][0] if next_idx_rows else 0
-        for link in image_links:
-            cleaned = Product._clean_image_link(link)
-            if not cleaned:
-                continue
-            app.db.execute(
-                """
-                INSERT INTO ProductImages (pid, image_link, order_index)
-                VALUES (:pid, :link, :idx)
-                ON CONFLICT (pid, image_link) DO NOTHING
-                """,
-                pid=pid,
-                link=cleaned,
-                idx=next_idx,
-            )
-            next_idx += 1
-
-    @staticmethod
-    def _base_select(where_clause="", extra_params=None, order_clause="ORDER BY p.name"):
-        """Reusable select for fetching product metadata and seller details."""
-        params = extra_params or {}
-        rows = app.db.execute(
-            f"""
-            SELECT
-                p.id,
-                p.name,
-                COALESCE(i.price, p.price) AS display_price,
-                COALESCE(i.quantity, 0) AS quantity,
-                c.name AS category_name,
-                p.cid,
-                p.description,
-                p.available,
-                p.main_sid
-            FROM Products p
-            LEFT JOIN Categories c ON p.cid = c.id
-            LEFT JOIN Inventory i
-                ON p.id = i.pid AND p.main_sid = i.sid
-            {where_clause}
-            {order_clause}
-            """,
-            **params,
-        )
-        return rows
+            image_links = [r[0] for r in image_links]
+            result.append(Product(*row, image_links))
+        return result
 
     @staticmethod
     def get(id):
         """
         Retrieve a single product by ID including its images and metadata.
         """
-        rows = Product._base_select("WHERE p.id = :id", {"id": id}, order_clause="")
-        products = Product._attach_images(rows)
+        rows = app.db.execute(
+            """
+            SELECT
+                Products.id,
+                Products.name AS name,
+                Inventory.price AS price,
+                Inventory.quantity AS quantity,
+                Categories.name as category_name,
+                description,
+                main_sid
+            FROM Products
+            LEFT JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.id = Inventory.pid
+                                AND Products.main_sid = Inventory.sid
+            WHERE Products.id = :id
+            """,
+            id=id
+        )
+        products = Product._add_images(rows)
         return products[0] if products else None
 
     @staticmethod
-    def get_all(available=True):
+    def get_all():
         """
-        Retrieve all products, optionally filtered by availability.
+        Retrieve all products.
         """
-        where = []
-        params = {}
-        if available is not None:
-            where.append("p.available = :available")
-            params["available"] = available
-        where_sql = f"WHERE {' AND '.join(where)}" if where else ""
-        rows = Product._base_select(
-            where_sql,
-            params,
-            order_clause="ORDER BY p.name",
+        rows = app.db.execute(
+            """
+            SELECT
+                Products.id,
+                Products.name AS name,
+                Inventory.price AS price,
+                Inventory.quantity AS quantity,
+                Categories.name as category_name,
+                description,
+                main_sid
+            FROM Products
+            LEFT JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.id = Inventory.pid
+                                AND Products.main_sid = Inventory.sid
+            ORDER BY Products.name
+            """,
         )
-        return Product._attach_images(rows)
+        return Product._add_images(rows)
+
+    @staticmethod
+    def get_all_available():
+        """
+        Retrieve all products.
+        """
+        rows = app.db.execute(
+            """
+            SELECT
+                Products.id,
+                Products.name AS name,
+                Inventory.price AS price,
+                Inventory.quantity AS quantity,
+                Categories.name as category_name,
+                description,
+                main_sid
+            FROM Products
+            LEFT JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.id = Inventory.pid
+                                AND Products.main_sid = Inventory.sid
+            WHERE Inventory.quantity > 0
+            ORDER BY Products.name
+            """
+        )
+        return Product._add_images(rows)
 
     @staticmethod
     def search(search):
         """
         Search by product name (case-insensitive).
         """
-        formatted = f"%{search}%"
-        rows = Product._base_select(
-            "WHERE p.name ILIKE :search",
-            {"search": formatted},
-            order_clause="ORDER BY p.name",
+        rows = app.db.execute(
+            """
+            SELECT
+                Products.id,
+                Products.name AS name,
+                Inventory.price AS price,
+                Inventory.quantity AS quantity,
+                Categories.name as category_name,
+                description,
+                main_sid
+            FROM Products
+            LEFT JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.id = Inventory.pid
+                                AND Products.main_sid = Inventory.sid
+            WHERE Products.name LIKE :search
+            ORDER BY Products.name
+            """,
+            search=search
         )
-        return Product._attach_images(rows)
+        return Product._add_images(rows)
 
     @staticmethod
     def get_highest_k(k):
         """
         Get the top-k highest priced products.
         """
-        rows = Product._base_select(
-            "",
-            {"k": k},
-            order_clause="ORDER BY display_price DESC NULLS LAST LIMIT :k",
+        rows = app.db.execute(
+            """
+            SELECT
+                Products.id,
+                Products.name AS name,
+                Inventory.price AS price,
+                Inventory.quantity AS quantity,
+                Categories.name as category_name,
+                description,
+                main_sid
+            FROM Products
+            LEFT JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.id = Inventory.pid
+                                AND Products.main_sid = Inventory.sid
+            ORDER BY price DESC NULLS LAST LIMIT :k
+            """,
+            k=k
         )
         return [
             {
                 "id": r[0],
                 "name": r[1],
                 "price": r[2],
-                "available": r[7],
+                "available": r[3],
                 "category_name": r[4],
             }
             for r in rows
@@ -190,60 +179,73 @@ class Product:
         description,
         price,
         image_urls=None,
-        available=True,
+        quantity=0,
         cid=None,
         main_sid=None,
     ):
         """
-        Create a new product entry. Only the creator can edit later.
+        Create a new product entry.
         """
         if not name or not name.strip():
             raise ValueError("Product name is required")
-        if price is None or float(price) < 0:
-            raise ValueError("Price must be >= 0")
+        if description is None or not description.strip():
+            raise ValueError("Product description is required")
         if cid is None:
             raise ValueError("Category is required")
-
+        if len(image_urls) > 5:
+            raise ValueError("Product can ony have up to 5 photos") 
         if main_sid is None:
-            raise ValueError("Main seller is required")
+            raise ValueError("Seller is required")
+        if price is None or float(price) < 0:
+            raise ValueError("Price must be >= 0")
+        if quantity is None or quantity < 0:
+            raise ValueError("Quanaity must be >= 0")
 
         try:
             rows = app.db.execute(
                 """
                 INSERT INTO Products
-                    (name, description, price, available, cid, main_sid)
+                    (name, description, cid, main_sid)
                 VALUES
-                    (:name, :description, :price, :available, :cid, :main_sid)
+                    (:name, :description, :cid, :main_sid)
                 RETURNING id
                 """,
                 name=name.strip(),
                 description=description.strip() if description else None,
-                price=float(price),
-                available=available,
                 cid=int(cid),
                 main_sid=main_sid,
             )
             new_id = rows[0][0]
-            # Store images into ProductImages
-            links = []
-            if image_urls:
-                links.extend(image_urls)
-            Product._add_image_links(new_id, links)
+
+            inventory = app.db.execute(
+                """
+                INSERT INTO Inventory
+                    (sid, pid, quantity, price)
+                VALUES
+                    (:sid, :pid, :quantity, :price)
+                """,
+                sid=main_sid,
+                pid=new_id,
+                quantity=int(quantity),
+                price=float(price)
+            )
+
+            # TODO: logic to add images when creating
+            # Need to add on seller's page first
+
             return Product.get(new_id)
         except Exception as e:
             if "unique" in str(e).lower() or "duplicate" in str(e).lower():
-                raise ValueError(f"Product name '{name}' already exists")
+                raise ValueError(f"Product with name '{name}' already exists")
             raise
 
     @staticmethod
     def update(
         product_id,
-        owner_id,
+        user_id,
         name=None,
         description=None,
-        price=None,
         image_urls=None,
-        available=None,
         cid=None,
         main_sid=None,
     ):
@@ -253,28 +255,24 @@ class Product:
         product = Product.get(product_id)
         if not product:
             raise ValueError("Product not found")
-        if product.main_sid != owner_id:
+        if product.main_sid != user_id:
             raise PermissionError("Only the product creator can edit this product")
 
         updates = []
         params = {"id": product_id}
 
-        def add_update(column, value_key, value):
+        def _add_update(column, value_key, value):
             updates.append(f"{column} = :{value_key}")
             params[value_key] = value
 
         if name is not None:
-            add_update("name", "name", name.strip())
+            _add_update("name", "name", name.strip())
         if description is not None:
-            add_update("description", "description", description.strip())
-        if price is not None:
-            add_update("price", "price", float(price))
-        if available is not None:
-            add_update("available", "available", available)
+            _add_update("description", "description", description.strip())
         if cid is not None:
-            add_update("cid", "cid", cid)
+            _add_update("cid", "cid", cid)
         if main_sid is not None:
-            add_update("main_sid", "main_sid", main_sid)
+            _add_update("main_sid", "main_sid", main_sid)
 
         if not updates:
             return product
@@ -287,16 +285,12 @@ class Product:
             """,
             **params,
         )
-        # Also add new image links if provided
-        links = []
-        if image_urls:
-            links.extend(image_urls)
-        Product._add_image_links(product_id, links)
+        # TODO: function to add images when uploaded
         return Product.get(product_id)
 
     @staticmethod
     def list_categories():
-        """Return all categories as (id, name) tuples."""
+        """Return all categories' id and name."""
         rows = app.db.execute(
             """
             SELECT id, name

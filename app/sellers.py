@@ -46,7 +46,7 @@ def seller_inventory():
     
     # Get products that can be added (not already in inventory)
     existing_pids = set([p['id'] for p in products])
-    all_products = Product.get_all(True)
+    all_products = Product.get_all()
     addable = [p for p in all_products if p.id not in existing_pids]
     
     return render_template('seller_inventory.html', 
@@ -193,9 +193,7 @@ def edit_product(product_id):
                 current_user.id,
                 name=name,
                 description=description,
-                price=float(price_raw) if price_raw else None,
                 image_urls=extra_images,
-                available=available,
                 cid=cid
             )
             flash('Product updated successfully.', 'success')
