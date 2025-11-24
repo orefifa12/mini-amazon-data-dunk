@@ -9,6 +9,8 @@ class Product:
         description=None,
         main_sid=None,
         image_links=None,
+        review_count=None,
+        review_score=None
     ):
         self.id = id
         self.name = name

@@ -21,8 +21,8 @@ CREATE TABLE Products (
     description TEXT NOT NULL,
     cid INT REFERENCES Categories(id),
     main_sid INT REFERENCES Users(id),
-    review_count INT,
-    review_score INT
+    review_count INT DEFAULT 0,
+    review_score INT DEFAULT 0
 );
 
 CREATE TABLE ProductImages (
