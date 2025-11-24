@@ -9,6 +9,8 @@ class Product:
         description=None,
         main_sid=None,
         image_links=None,
+        review_count=None,
+        review_score=None
     ):
         self.id = id
         self.name = name
@@ -18,6 +20,8 @@ class Product:
         self.description = description
         self.main_sid = main_sid
         self.image_links = image_links or []
+        self.review_count = review_count
+        self.review_score = review_score
 
     @staticmethod
     def _add_images(rows):

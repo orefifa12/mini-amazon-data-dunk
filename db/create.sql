@@ -21,8 +21,8 @@ CREATE TABLE Products (
     description TEXT NOT NULL,
     cid INT REFERENCES Categories(id),
     main_sid INT REFERENCES Users(id),
-    review_count INT,
-    review_score INT
+    review_count INT DEFAULT 0,
+    review_score INT DEFAULT 0
 );
 
 CREATE TABLE ProductImages (
@@ -153,3 +153,6 @@ FROM OrderItems oi
 JOIN Orders o ON o.id = oi.order_id
 GROUP BY oi.seller_id, o.id, o.created_at, o.buyer_id,
                  o.ship_name, o.ship_addr1, o.ship_addr2, o.ship_city, o.ship_state, o.ship_postal, o.ship_country;
+
+
+\i triggers.sql
