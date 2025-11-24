@@ -16,8 +16,11 @@ def get_csv_writer(f):
 
 def gen_users():
     with open('Users.csv', 'w') as f:
+        
         writer = get_csv_writer(f)
         numOfSellers = 0
+        # Tester
+        writer.writerow(["0", "icecream@tastes.good", "pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb", "Joey", "Shmoey", "123 Ice Cream Lane", "100", "true"])
         print('Users...', end=' ', flush=True)
         for uid in range(num_users):
             if uid % 10 == 0:
@@ -44,7 +47,7 @@ def gen_users():
             is_seller = fake.random_element(elements=('true', 'false'))
             if is_seller: numOfSellers += 1
             # id, email, pass, first name, last name, address, balance, is_seller
-            writer.writerow([uid, email, password, firstname, lastname, address, balance, is_seller])
+            writer.writerow([uid + 1, email, password, firstname, lastname, address, balance, is_seller])
         print(f'{num_users} generated; {numOfSellers} of them are sellers.')
     return
 
