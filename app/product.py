@@ -18,6 +18,7 @@ def get_highest_cost_k():
 def search():
     search = request.args.get("search")
     products = Product.search(search)
+    print(products)
     return render_template('product/product_search.html',
                            products=products,
                            search=search
@@ -31,7 +32,7 @@ def product_page(product_id):
     if current_user.is_authenticated:
         user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, product_id)
     if product:
-      return render_template('product.html',
+      return render_template('product/product_page.html',
                              product_info=product,
                              feedback_form=all_feedback,
                              user_feedback=user_feedback)
