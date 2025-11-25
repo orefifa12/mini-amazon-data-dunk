@@ -8,12 +8,25 @@ num_users = 100
 num_products = 2000
 num_purchases = 2500
 num_categories = 15
+num_feedback = 100
 
 Faker.seed(0)
 fake = Faker()
 
 def get_csv_writer(f):
     return csv.writer(f, dialect='unix')
+
+#Handling getting sellers for product generation
+def get_seller_ids():
+    """Read Users.csv and return a list of user IDs who are sellers"""
+    seller_ids = []
+    with open('Users.csv', 'r') as f:
+        reader = csv.reader(f)
+        for row in reader:
+             # row[0] is the id, row[7] is is_seller
+            if len(row) > 7 and row[7] == 'true':
+                seller_ids.append(int(row[0]))  # Convert to int since IDs are numbers
+    return seller_ids
 
 def gen_users():
     with open('Users.csv', 'w') as f:
@@ -281,23 +294,42 @@ def gen_purchases():
 
 
 
+def gen_product_feedback(num_feedback, available_pids):
+    with open('ProductFeedback.csv', 'w') as f:
+        writer = get_csv_writer(f)
+        print('Product Feedback...', end=' ', flush=True)
+        for id in range(num_feedback):
+            if id % 100 == 0:
+                print(f'{id}', end=' ', flush=True)
+            uid = fake.random_int(min=0, max=num_users)
+            pid = fake.random_element(elements=available_pids)
+            rating = fake.random_int(min=1, max=5)
+            review_text = fake.paragraph(nb_sentences=fake.random_int(min=1, max=4))
+            time_submitted = fake.date_time()
+            writer.writerow([id, uid, pid, rating, review_text, time_submitted])
+        print(f'{num_feedback} generated')
+    return
 
-# UNMARK WHEN CREATED
-# def gen_feedback(num_feedback, available_pids):
-#     with open('Feedback.csv', 'w') as f:
-#         writer = get_csv_writer(f)
-#         print('Feedback...', end=' ', flush=True)
-#         for id in range(num_feedback):
-#             if id % 100 == 0:
-#                 print(f'{id}', end=' ', flush=True)
-#             uid = fake.random_int(min=0, max=num_users-1)
-#             pid = fake.random_element(elements=available_pids)
-#             rating = fake.random_int(min=1, max=5)
-#             review_text = fake.paragraph(nb_sentences=fake.random_int(min=1, max=4))
-#             time_submitted = fake.date_time()
-#             writer.writerow([id, uid, pid, rating, review_text, time_submitted])
-#         print(f'{num_feedback} generated')
-#     return
+def gen_seller_feedback(num_feedback, available_seller_ids):    
+    if not available_seller_ids:
+        print("Warning: No sellers found in Users.csv!")
+        return
+
+    with open('SellerFeedback.csv', 'w') as f:
+        writer = get_csv_writer(f)
+        print('Seller Feedback...', end=' ', flush=True)
+        for id in range(num_feedback):
+            if id % 100 == 0:
+                print(f'{id}', end=' ', flush=True)
+            uid = fake.random_int(min=0, max=num_users)
+            sid = fake.random_element(elements=available_seller_ids)
+            rating = fake.random_int(min=1, max=5)
+            review_text = fake.paragraph(nb_sentences=fake.random_int(min=1, max=4))
+            time_submitted = fake.date_time()
+            writer.writerow([uid, sid, rating, review_text, time_submitted])
+        print(f'{num_feedback} generated')
+    return
+
 
 # UNMARK WHEN CREATED
 gen_users()
@@ -307,4 +339,7 @@ gen_productImageCsv()
 gen_inventory()
 gen_carts()
 gen_purchases()
-# gen_feedback(num_feedback, available_pids)
+available_seller_ids = get_seller_ids()  
+available_pids = list(range(num_products))  # Or read from Products.csv if needed
+gen_product_feedback(num_feedback, available_pids)
+gen_seller_feedback(num_feedback, available_seller_ids)
