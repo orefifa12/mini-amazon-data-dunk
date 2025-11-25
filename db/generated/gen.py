@@ -292,8 +292,6 @@ def gen_purchases():
 
 
 
-
-
 def gen_product_feedback(num_feedback, available_pids):
     with open('ProductFeedback.csv', 'w') as f:
         writer = get_csv_writer(f)
