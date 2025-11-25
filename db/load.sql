@@ -31,7 +31,7 @@ SELECT pg_catalog.setval('public.purchases_id_seq',
                          false);
 -- Load ProductFeedback, keeping only the most recent review per user-product pair
 CREATE TEMP TABLE temp_productfeedback (id INT, uid INT, pid INT, rating INT, review_text TEXT, time_submitted timestamp);
-\COPY temp_productfeedback FROM 'ProductFeedback.csv' WITH DELIMITER ',' NULL '' CSV;
+\COPY temp_productfeedback FROM '../generated/ProductFeedback.csv' WITH DELIMITER ',' NULL '' CSV;
 
 -- Insert only the most recent review per (uid, pid) combination
 INSERT INTO ProductFeedback (uid, pid, rating, review_text, time_submitted)
