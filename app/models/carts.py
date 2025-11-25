@@ -14,7 +14,7 @@ class Carts:
         """
         rows = app.db.execute(
             """
-            SELECT Carts.iid, Products.name, Inventory.price, Carts.quantity AS quantity, Inventory.quantity AS currently_available
+            SELECT Carts.iid, Products.id, Products.name, Inventory.price, Carts.quantity AS quantity, Inventory.quantity AS currently_available
             FROM Carts
             JOIN Inventory ON Carts.iid = Inventory.id
             JOIN Products ON Products.id = Inventory.pid
@@ -24,13 +24,14 @@ class Carts:
         )
         cart_list = []
         for row in rows:
-            if len(row) == 5:
+            if len(row) == 6:
                 cart_list.append({
                     'iid': row[0],
-                    'name': row[1],
-                    'price': row[2],
-                    'quantity': row[3],
-                    'available': row[4]
+                    'pid': row[1],
+                    'name': row[2],
+                    'price': row[3],
+                    'quantity': row[4],
+                    'available': row[5]
                 })
 
         return cart_list
