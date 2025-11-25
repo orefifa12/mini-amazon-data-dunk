@@ -1,8 +1,3 @@
-<<<<<<< HEAD
-0,icecream@tastes.good,pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb,Joey,Shmoey,224 Ice Cream Ln,0.00
-1,badartist@google.com,pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb,Maurizio,Cattelan,1106 Burch Ave,0.00
-2,team@pilsnerexperience.com,pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb,Pilsners,Beer,804 Holloway St,0.00
-=======
 "0","icecream@tastes.good","pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb","Joey","Shmoey","123 Ice Cream Lane","100","true"
 "1","tamaramorrison@hotmail.com","scrypt:32768:8:1$BZlOlfMyyTtVoXKT$9ab1869ed57b386a42e99cf82f2f837564a9a7fea66910a5be66059aef37a6a8f7160a350f036133bf88f6b653e8f6c9183f6c06e0da4a99d7c3613e719846e2","Gary","Cross","711 Golden Overpass
 West Andreaville, OH 44115","46.76","false"
@@ -204,4 +199,3 @@ North Shellyborough, AZ 40272","9.94","true"
 Kennethfurt, MN 31770","207.36","true"
 "100","washingtoncarly@yahoo.com","scrypt:32768:8:1$TZMxFgOR61Cs32y0$e2f25bf609a32db8a69675149e308de36bb2bcbf163a99dfc89b29ff6249d1c76c98adc29cdc9e56b9016467e15d1a03715411cea6bccc84bedabe23ac7c2b1f","Jennifer","Nelson","336 Todd Village Apt. 730
 East Kyle, NC 22370","472.07","true"
->>>>>>> 0b76d968243f3cf36560f5098b7c451bcb1ebd46
