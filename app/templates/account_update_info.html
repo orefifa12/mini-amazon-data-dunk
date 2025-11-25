@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>My Account</h1>
+
+<div class="btn-group mb-3" role="group">
+  <a class="btn btn-secondary {% if active_tab == 'balance' %}active{% endif %}"
+     href="{{ url_for('users.account_balance') }}">
+    Balance
+  </a>
+  <a class="btn btn-secondary {% if active_tab == 'update_info' %}active{% endif %}"
+     href="{{ url_for('users.update_info') }}">
+    Update Profile Info
+  </a>
+</div>
+
+<form action="" method="post" novalidate>
+  {{ form.hidden_tag() }}
+
+  <p>
+    {{ form.firstname.label }}<br/>
+    {{ form.firstname(size=32) }}<br/>
+    {% for error in form.firstname.errors %}
+      <span style="color: red;">[{{ error }}]</span>
+    {% endfor %}
+  </p>
+
+  <p>
+    {{ form.lastname.label }}<br/>
+    {{ form.lastname(size=32) }}<br/>
+    {% for error in form.lastname.errors %}
+      <span style="color: red;">[{{ error }}]</span>
+    {% endfor %}
+  </p>
+
+  <p>
+    {{ form.email.label }}<br/>
+    {{ form.email(size=32) }}<br/>
+    {% for error in form.email.errors %}
+      <span style="color: red;">[{{ error }}]</span>
+    {% endfor %}
+  </p>
+
+  <p>
+    {{ form.address.label }}<br/>
+    {{ form.address(size=64) }}<br/>
+    {% for error in form.address.errors %}
+      <span style="color: red;">[{{ error }}]</span>
+    {% endfor %}
+  </p>
+
+  <hr/>
+
+  <h3>Change Password (optional)</h3>
+
+  <p>
+    {{ form.new_password.label }}<br/>
+    {{ form.new_password(size=32) }}<br/>
+    {% for error in form.new_password.errors %}
+      <span style="color: red;">[{{ error }}]</span>
+    {% endfor %}
+  </p>
+
+  <p>
+    {{ form.new_password2.label }}<br/>
+    {{ form.new_password2(size=32) }}<br/>
+    {% for error in form.new_password2.errors %}
+      <span style="color: red;">[{{ error }}]</span>
+    {% endfor %}
+  </p>
+
+  <p>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <ul>
+        {% for message in messages %}
+          <li>{{ message }}</li>
+        {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+  </p>
+
+  {{ form.submit(class_="btn btn-black") }}
+  <a class="btn btn-secondary" href="{{ url_for('index.index') }}" role="button">
+    Back to Home
+</a>
+</form>
+
+{% endblock %}

@@ -4,7 +4,7 @@ CREATE TABLE Users (
     password VARCHAR(255) NOT NULL,
     firstname VARCHAR(255) NOT NULL,
     lastname VARCHAR(255) NOT NULL,
-    address TEXT,
+    address VARCHAR(255),
     balance DECIMAL(12,2) DEFAULT 0.00,
     is_seller BOOLEAN DEFAULT FALSE
 );

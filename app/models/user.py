@@ -89,7 +89,7 @@ WHERE id = :id
                     lastname = :lastname,
                     address = :address
                 WHERE id = :uid
-                RETURNING id, email, firstname, lastname, address
+                RETURNING id, email, firstname, lastname, address, balance
             """,
             uid=uid,
             email=email,
@@ -105,7 +105,7 @@ WHERE id = :id
                     lastname = :lastname,
                     address = :address
                 WHERE id = :uid
-                RETURNING id, email, firstname, lastname, address
+                RETURNING id, email, firstname, lastname, address, balance
             """,
             uid=uid,
             email=email,

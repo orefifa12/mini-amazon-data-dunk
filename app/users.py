@@ -79,12 +79,16 @@ class AccountForm(FlaskForm):
 @bp.route('/account', methods=['GET', 'POST'])
 @login_required
 def account():
+    return render_template('account.html', active_tab='overview')
+
+@bp.route('/account/update_info', methods=['GET', 'POST'])
+@login_required
+def update_info():
     form = AccountForm()
     if request.method == 'GET':
         form.firstname.data = current_user.firstname
         form.lastname.data  = current_user.lastname
         form.email.data     = current_user.email
-
         if hasattr(current_user, 'address'):
             form.address.data = current_user.address or ''
 
@@ -107,7 +111,12 @@ def account():
             flash('Account updated successfully.')
             return redirect(url_for('users.account'))
 
-    return render_template('account.html', title='My Account', form=form)
+    return render_template('account_update_info.html', title='Update Account Info', form=form)
+
+@bp.route('/account/balance', methods=['GET', 'POST'])
+@login_required
+def account_balance():
+   return
 
 @bp.route('/register', methods=['GET', 'POST'])
 def register():

@@ -40,6 +40,11 @@ def gen_users():
             firstname = name_components[0]
 
             lastname = name_components[-1]
+        #     balance = 0.00
+        #     raw_address = profile['address']
+        #     address = " ".join(raw_address.splitlines()).replace(',', '').strip()
+        #     writer.writerow([uid, email, password, firstname, lastname, address, balance])
+        # print(f'{num_users} generated')
 
             address = profile['address']
 
