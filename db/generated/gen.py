@@ -230,20 +230,6 @@ def gen_purchases():
 
 
 
-# UNMARK WHEN CREATED
-# def gen_purchases(num_purchases, available_pids):
-#     with open('Purchases.csv', 'w') as f:
-#         writer = get_csv_writer(f)
-#         print('Purchases...', end=' ', flush=True)
-#         for id in range(num_purchases):
-#             if id % 100 == 0:
-#                 print(f'{id}', end=' ', flush=True)
-#             uid = fake.random_int(min=0, max=num_users-1)
-#             pid = fake.random_element(elements=available_pids)
-#             time_purchased = fake.date_time()
-#             writer.writerow([id, uid, pid, time_purchased])
-#         print(f'{num_purchases} generated')
-#     return
 
 # UNMARK WHEN CREATED
 # def gen_feedback(num_feedback, available_pids):
