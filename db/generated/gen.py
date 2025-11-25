@@ -125,6 +125,9 @@ def gen_productImageCsv():
                 curr_id += 1
             print(f'{curr_id} generated.')
 
+def gen_cart():
+    with open('Carts.csv', 'w') as f:
+
 # UNMARK WHEN CREATED
 # def gen_purchases(num_purchases, available_pids):
 #     with open('Purchases.csv', 'w') as f:
