@@ -1,6 +1,7 @@
 from werkzeug.security import generate_password_hash
 import csv
 from faker import Faker
+from datetime import datetime, timedelta, UTC
 import random
 
 num_users = 100
@@ -125,6 +126,110 @@ def gen_productImageCsv():
                 curr_id += 1
             print(f'{curr_id} generated.')
 
+def gen_inventory():
+    print('Inventory...', end=' ', flush=True)
+    with open('Inventory.csv', 'w') as f:
+        with open('Products.csv', 'r') as p:
+            with open('Users.csv', 'r') as u:
+                prod_reader = csv.reader(p)
+                user_reader = csv.reader(u)
+                inv_writer = get_csv_writer(f)
+                curr_id = 0
+                unique_pairs = []
+                prod_pricing = {}
+
+                # generate inventory of main_sid
+                for row in prod_reader:
+                    main_sid = int(row[4])
+
+                    pid = int(row[0])
+
+                    # skew to allow for a few sellers with quantity = 0
+                    skew = random.randint(0,100)
+                    if skew > 85: 
+                        random_quantity = 0
+                    else:
+                        random_quantity = int((random.random() ** 3) * 100000)
+
+                    price = f'{str(fake.random_int(max=1000))}.{fake.random_int(max=99):02}' 
+                    
+                    # id, sid, pid, quantity, price 
+                    inv_writer.writerow([curr_id, main_sid, pid, random_quantity, price])
+                    
+                    curr_id += 1
+                    unique_pairs.append((main_sid, pid))
+                    prod_pricing[pid] = float(price)
+
+                # generate inventory of secondary sellers
+                seller_ids = []
+                for row in user_reader:
+                    uid = int(row[0]) # id
+                    is_seller = row[7].lower() == "true" # is_seller
+                    
+                    if is_seller:
+                        seller_ids.append(uid)
+                for seller in seller_ids:
+                    randomized_inventory_size = random.randint(0, 20)
+                    
+                    for i in range(randomized_inventory_size):
+                        randomized_pid = random.randint(0, num_products - 1)
+                        while ((seller, randomized_pid) in unique_pairs):
+                            randomized_pid = random.randint(0, num_products - 1)
+
+                        # less than main_sid as that is more than likely
+                        random_quantity = int((random.random() ** 2) * 1000)
+
+                        # Use gauss to be more around actual product price
+                        main_price = prod_pricing[randomized_pid]
+                        dev = main_price * 0.10
+                        randomized_price = max(0.01, random.gauss(main_price, dev))
+
+                        # id, sid, pid, quantity, price 
+                        inv_writer.writerow([curr_id, seller, randomized_pid, random_quantity, randomized_price])
+                        unique_pairs.append((seller, randomized_pid))
+                        curr_id += 1
+    print(f'{curr_id} generated.')
+
+def gen_purchases():
+    print('Purchases...', end=' ', flush=True)
+    with open('Purchases.csv', 'w') as p:
+        writer = csv.writer(p, quoting=csv.QUOTE_MINIMAL)
+        curr_id = 0
+
+        for uid in range(num_users):
+            for time in range(random.randint(4,20)): # number of order clusters
+                randomized_puchase_size = random.randint(1,6) # number of orders in cluster
+
+                curr_time = datetime.now(UTC)
+                Mpast = timedelta(days=2*365)
+                mpast = timedelta(minutes=1)
+                time_purchased = curr_time - (mpast + (Mpast-mpast) * random.random())
+                shipping_status = 'Pending'
+                delivery_date = None
+                
+                since_purchased = (curr_time - time_purchased).days
+                if since_purchased > 7:
+                    shipping_status = 'Delivered'
+                    delivery_date = time_purchased + timedelta(days = random.randint(3,7))
+                elif since_purchased > 2:
+                    shipping_status = 'Shipped'
+                else:
+                    shipping_status = 'Pending'
+                
+                for rand in range(randomized_puchase_size):
+                    randomized_pid = random.randint(0, num_products - 1)
+
+                    # id, uid, pid, time_purchased, shipping_status, delivery_date
+                    writer.writerow([curr_id, uid, randomized_pid, time_purchased, shipping_status, delivery_date])
+                    curr_id += 1
+    print(f'{curr_id} generated.')
+
+                    
+
+
+
+
+
 # UNMARK WHEN CREATED
 # def gen_purchases(num_purchases, available_pids):
 #     with open('Purchases.csv', 'w') as f:
@@ -162,6 +267,6 @@ gen_users()
 gen_categories()
 gen_products()
 gen_productImageCsv()
-# available_pids = gen_products(num_products)
-# gen_purchases(num_purchases, available_pids)
+gen_inventory()
+gen_purchases()
 # gen_feedback(num_feedback, available_pids)
