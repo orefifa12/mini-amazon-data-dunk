@@ -14,7 +14,7 @@ class Carts:
         """
         rows = app.db.execute(
             """
-            SELECT Carts.iid, Products.name, Inventory.price, Carts.quantity AS quantity, Inventory.quantity AS currently_available
+            SELECT Carts.iid, Products.id, Products.name, Inventory.price, Carts.quantity AS quantity, Inventory.quantity AS currently_available
             FROM Carts
             JOIN Inventory ON Carts.iid = Inventory.id
             JOIN Products ON Products.id = Inventory.pid
@@ -24,13 +24,14 @@ class Carts:
         )
         cart_list = []
         for row in rows:
-            if len(row) == 5:
+            if len(row) == 6:
                 cart_list.append({
                     'iid': row[0],
-                    'name': row[1],
-                    'price': row[2],
-                    'quantity': row[3],
-                    'available': row[4]
+                    'pid': row[1],
+                    'name': row[2],
+                    'price': row[3],
+                    'quantity': row[4],
+                    'available': row[5]
                 })
 
         return cart_list
@@ -77,4 +78,68 @@ class Carts:
             uid=uid,
             iid=iid
         )
+
+    @staticmethod
+    def add_to_cart(uid, iid, quantity=1):
+        """
+        Add an item to the cart or update quantity if it already exists.
+        Returns True if successful, False if inventory is insufficient.
+        """
+        # First, check if inventory item exists and get available quantity
+        inventory_rows = app.db.execute(
+            """
+            SELECT quantity FROM Inventory WHERE id = :iid
+            """,
+            iid=iid
+        )
+        
+        if not inventory_rows:
+            return False  # Inventory item doesn't exist
+        
+        available_quantity = inventory_rows[0][0]
+        
+        # Check if item already exists in cart
+        existing_rows = app.db.execute(
+            """
+            SELECT quantity FROM Carts WHERE uid = :uid AND iid = :iid
+            """,
+            uid=uid,
+            iid=iid
+        )
+        
+        if existing_rows:
+            # Item exists, update quantity
+            current_cart_quantity = existing_rows[0][0]
+            new_quantity = current_cart_quantity + quantity
+            
+            # Check if new quantity exceeds available inventory
+            if new_quantity > available_quantity:
+                return False  # Not enough inventory
+            
+            app.db.execute(
+                """
+                UPDATE Carts
+                SET quantity = :quantity
+                WHERE uid = :uid AND iid = :iid
+                """,
+                uid=uid,
+                iid=iid,
+                quantity=new_quantity
+            )
+        else:
+            # New item, check if quantity is valid
+            if quantity > available_quantity or quantity <= 0:
+                return False  # Invalid quantity
+            
+            app.db.execute(
+                """
+                INSERT INTO Carts(uid, iid, quantity)
+                VALUES(:uid, :iid, :quantity)
+                """,
+                uid=uid,
+                iid=iid,
+                quantity=quantity
+            )
+        
+        return True
 

@@ -20,7 +20,7 @@
             <tbody>
                 {% for item in cartInfo %}
                 <tr>
-                    <th scope="row">{{ item.name }}</th>
+                    <th scope="row"><a href="{{ url_for('product.product_page', product_id=item.pid) }}">{{ item.name }}</a></th>
                     <td>${{ "%.2f"|format(item.price) }}</td>
                     <td>
                         <form action="{{ url_for('carts.update_quantity', inventory_id=item.iid) }}" method="POST" style="display: inline;">

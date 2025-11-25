@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for
+from flask import Blueprint, render_template, request, redirect, url_for, jsonify
 from .models.carts import Carts
 from flask_login import login_required, current_user
 
@@ -39,3 +39,45 @@ def update_quantity(inventory_id):
             Carts.update_quantity(uid, inventory_id, new_quantity)
     
     return redirect(url_for('carts.get_cart'))
+
+@bp.route('/cart/add', methods=['POST'])
+def add_to_cart():
+    """
+    API endpoint to add items to cart.
+    Accepts JSON or form data with 'inventory_id' and optional 'quantity' (defaults to 1).
+    Returns JSON response.
+    """
+    if not current_user.is_authenticated:
+        return jsonify({'success': False, 'error': 'Authentication required'}), 401
+    
+    uid = current_user.id
+    
+    # Get data from JSON or form
+    if request.is_json:
+        data = request.get_json()
+        inventory_id = data.get('inventory_id')
+        quantity = data.get('quantity', 1)
+    else:
+        inventory_id = request.form.get('inventory_id')
+        quantity = request.form.get('quantity', 1)
+    
+    # Validate inputs
+    if not inventory_id:
+        return jsonify({'success': False, 'error': 'inventory_id is required'}), 400
+    
+    try:
+        inventory_id = int(inventory_id)
+        quantity = int(quantity)
+    except (ValueError, TypeError):
+        return jsonify({'success': False, 'error': 'inventory_id and quantity must be integers'}), 400
+    
+    if quantity <= 0:
+        return jsonify({'success': False, 'error': 'quantity must be greater than 0'}), 400
+    
+    # Add to cart
+    success = Carts.add_to_cart(uid, inventory_id, quantity)
+    
+    if success:
+        return jsonify({'success': True, 'message': 'Item added to cart successfully'}), 200
+    else:
+        return jsonify({'success': False, 'error': 'Failed to add item. Check inventory availability.'}), 400
