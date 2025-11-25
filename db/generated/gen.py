@@ -127,6 +127,22 @@ def gen_productImageCsv():
 
 def gen_cart():
     with open('Carts.csv', 'w') as f:
+        writer = get_csv_writer(f)
+        print('Carts...', end=' ', flush=True)
+        for uid in range(num_users):
+            if uid % 10 == 0:
+                print(f'{uid}', end=' ', flush=True)
+            num_items_in_cart = fake.random_int(min=0, max=10)
+            selected_pids = set()
+            for _ in range(num_items_in_cart):
+                pid = fake.random_int(min=0, max=num_products-1)
+                while pid in selected_pids:
+                    pid = fake.random_int(min=0, max=num_products-1)
+                selected_pids.add(pid)
+                quantity = fake.random_int(min=1, max=5)
+                # uid, pid, quantity
+                writer.writerow([uid, pid, quantity])
+        print(f'{num_users} carts generated.')
 
 # UNMARK WHEN CREATED
 # def gen_purchases(num_purchases, available_pids):
