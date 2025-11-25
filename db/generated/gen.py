@@ -125,24 +125,42 @@ def gen_productImageCsv():
                 curr_id += 1
             print(f'{curr_id} generated.')
 
-def gen_cart():
-    with open('Carts.csv', 'w') as f:
+def gen_carts():
+    with open("Carts.csv", "w", newline="") as f:
         writer = get_csv_writer(f)
-        print('Carts...', end=' ', flush=True)
+        print("Carts...", end=" ", flush=True)
+
+        inventory_ids = [row["iid"] for row in inventory_rows]
+        inventory_qty  = {row["iid"]: row["quantity"] for row in inventory_rows}
+
         for uid in range(num_users):
             if uid % 10 == 0:
-                print(f'{uid}', end=' ', flush=True)
-            num_items_in_cart = fake.random_int(min=0, max=10)
-            selected_pids = set()
-            for _ in range(num_items_in_cart):
-                pid = fake.random_int(min=0, max=num_products-1)
-                while pid in selected_pids:
-                    pid = fake.random_int(min=0, max=num_products-1)
-                selected_pids.add(pid)
-                quantity = fake.random_int(min=1, max=5)
-                # uid, pid, quantity
-                writer.writerow([uid, pid, quantity])
-        print(f'{num_users} carts generated.')
+                print(uid, end=" ", flush=True)
+
+            cart_size = fake.random_int(min=0, max=10)
+
+            used_iids = set()
+
+            for _ in range(cart_size):
+                iid = fake.random_element(elements=inventory_ids)
+                while iid in used_iids:
+                    iid = fake.random_element(elements=inventory_ids)
+
+                used_iids.add(iid)
+
+                stock = inventory_qty[iid]
+
+                # skip items with zero stock
+                if stock <= 0:
+                    continue
+
+                # quantity must be <= available stock
+                quantity = fake.random_int(min=1, max=stock)
+
+                writer.writerow([uid, iid, quantity])
+
+        print(f"{num_users} carts generated.")
+
 
 # UNMARK WHEN CREATED
 # def gen_purchases(num_purchases, available_pids):
@@ -181,6 +199,7 @@ gen_users()
 gen_categories()
 gen_products()
 gen_productImageCsv()
+gen_carts()
 # available_pids = gen_products(num_products)
 # gen_purchases(num_purchases, available_pids)
 # gen_feedback(num_feedback, available_pids)
