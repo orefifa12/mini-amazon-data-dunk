@@ -3,34 +3,153 @@
 {% block content %}
 
 <br><br>
-<table class='table table-hover table-bordered container'>
-  <thead class="thead-dark">
-    <tr>
-      <th scope="col">Product ID</th>
-      <th scope="col">Product Name</th>
-      <th scope="col">Category</th>
-      <th scope="col">Price</th>
-      <th scope="col">Available</th>
-      <th scope="col"></th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for product in products%}
-    <tr>
-      <th scope="row">{{product.id}}</th>
-      <td><a href="{{ url_for('product.product_page', product_id=product.id)}}">{{product.name}}</a></td>
-      <td>{{product.category_name}}</td>
-      <td>{{product.price}}</td>
-      <td>{{product.available}}</td>
-      <td>
-        <form action="{{ url_for('wishlist.wishlist_add', product_id=product.id) }}"
-              method="POST">
-          <input type="submit" value="Add to Wishlist"/>
-        </form>
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+
+<!-- Display for search value and sorting -->
+<div style="display: flex; flex-direction: row; justify-content: space-between;margin-left: 0.5rem; margin-right: 0.5rem; margin-bottom: 0.5rem;">
+  <div style="font-size: 1.1rem;">Results for <strong>"{{ search }}"</strong>:</div>
+
+  <!-- Sorting selection component -->
+   <form style="display: flex;  align-items: center;" id="sortby" method="get" action="{{ url_for('product.search' )}}">
+    <input type="hidden" name="search" value="{{ search }}">
+    <input type="hidden" name="categories" value="{{ search_cid }}">
+    <select style="min-width: 200px;" name="sortby" id="sortby" onchange="this.form.submit()">
+        <option value="" disabled>Sort By:</option>
+        <!-- Alphabetical is current the default -->
+        <option
+          class="dropdown-item"
+          value="alphabetical"
+          {% if sort_id|string == "alphabetical"%}selected{% endif %}
+          >
+          Alphabetical
+        </option>
+        <option
+          class="dropdown-item"
+          value="alphabetical-reversed"
+          {% if sort_id|string == "alphabetical-reversed"%}selected{% endif %}
+          >
+          Alphabetical (reversed)
+        </option>
+        <option
+          class="dropdown-item"
+          value="price"
+          {% if sort_id|string == "price"%}selected{% endif %}
+        >
+          Price: Low to High
+        </option>
+        <option
+          class="dropdown-item"
+          value="price-reversed"
+          {% if sort_id|string == "price-reversed"%}selected{% endif %}
+        >
+          Price: High to Low
+        </option>
+        <option
+          class="dropdown-item"
+          value="avg-reviews"
+          {% if sort_id|string == "avg-reviews"%}selected{% endif %}
+        >
+          Avg. Customer Review
+        </option>
+      </select>
+   </form>
+</div>
+
+<!-- Display for all results -->
+<div class="product-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100%, 1fr)); gap: 1rem; padding: 1rem;">
+
+  {% for product in products %}
+  <div class="product-card" style="border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; background: white;">
+    <div style="display: flex; flex-direction: row;">
+      <!-- Product image -->
+      <div style="height: 200px; width: 200px; display: flex; flex-shrink: 0; align-items: center; justify-content: center; overflow: hidden;">
+        <img src="{{ url_for('static', filename='product-images/' ~ product.image_links[0]) }}"
+            style="width: 100%; height: auto; object-fit: contain; cursor: pointer;"
+            onclick="window.location='{{ url_for('product.product_page', product_id=product.id) }}'"
+        >
+      </div>
+
+      <div style="flex-grow: 1;"> 
+        <!-- Product name -->
+        <div style="margin-top: 0.5rem; font-weight: bold; font-size: 1rem;">
+          <a
+            style="font-size: 18px; color: black;"
+            href="{{ url_for('product.product_page', product_id=product.id) }}"
+            onmouseover="this.style.textDecoration='none'; this.style.color='#ff9107'"
+            onmouseout="this.style.textDecoration='none'; this.style.color='black'"
+          >
+            {{ product.name }}
+          </a>
+        </div>
+        <!-- Average rating -->
+        <div style="margin-top: 0.3rem; display: flex; flex-direction: row; gap: 0.25rem; font-size: 0.8rem;">
+          {% set avg = none %}
+          {% if product.review_count and product.review_score is not none %}
+              {% set avg = product.review_score / product.review_count %}
+              {{ avg | round(1) }}
+          {% endif %}
+          <div>
+            {% if avg is not none %}
+              {% set num_of_full_stars = avg|int %}
+              {% set has_half_star = 1 if avg - num_of_full_stars >= 0.5 else 0  %}
+              {% set empty_stars = 5 - num_of_full_stars - has_half_star %}
+              {% for i in range(num_of_full_stars) %}
+                <span class="text-warning">★</span>
+              {% endfor %}
+              {% if has_half_star %}
+                <span class="text-warning" style="position: relative; display: inline-block; width: 1em;">
+                  <span style="color: #ffc107; position: absolute; overflow: hidden; width: 50%;">★</span>
+                  <span style="color: #e4e5e9;">★</span>
+                </span>
+              {% endif %}
+              {% for i in range(empty_stars) %}
+                <span style="color: #e4e5e9;">★</span>
+              {% endfor %}
+            {% endif %}
+          </div>
+        </div>
+        <!-- Price -->
+        <div style="display: flex; flex-direction: row;">
+          <div style="margin-top: 0.9rem; font-weight: bold">$</div>
+          <div style="margin-top: 0.5rem; font-size: 1.75rem; font-weight: 600;">
+            {{ product.price }}
+          </div>
+        </div>
+    
+        <!-- Add to Cart based on quantity -->
+        <div style="font-size: 0.9rem; margin-bottom: 0.5rem; margin-top: 0.5rem;">
+          <form action="{{ url_for('carts.add_to_cart') }}" method="POST">
+            {% if product.quantity > 0 %}
+              <input type="hidden" name="inventory_id" value="{{ product.inventory_id }}">
+              <button
+                style="background-color: #ffc107; border-width: 0; border-radius: 1rem; padding-bottom: 0.25rem; padding-top: 0.25rem; padding-left: 0.7rem; padding-right: 0.7rem; transition: opacity 0.2s; cursor: pointer;"
+                onmouseover="this.style.opacity='0.8'"
+                onmouseout="this.style.opacity='1'"
+              >
+                Add to cart
+              </button>
+              {% if product.quantity < 50 %}
+                <div style="font-size: 0.9rem; color:red; margin-top: 0.5rem;">
+                  Only {{ product.quantity }} left in stock- order soon.
+                </div>
+              {% endif %}
+            {% else %}
+              <button
+                style="border-width: 0; border-radius: 1rem; padding-bottom: 0.25rem; padding-top: 0.25rem; padding-left: 0.7rem; padding-right: 0.7rem; transition: opacity 0.2s; cursor: pointer;"
+                type="button"
+                onmouseover="this.style.opacity='0.6'"
+                onmouseout="this.style.opacity='1'"
+                onclick="window.location='{{ url_for('product.product_page', product_id=product.id) }}'"
+              >
+                See options
+              </button>
+            {% endif %}
+          </form>
+        </div>    
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
 
 {% endblock %}

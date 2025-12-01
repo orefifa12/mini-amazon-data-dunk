@@ -5,147 +5,180 @@
 <br><br>
 
 {% if product_info %}
-<h2>{{ product_info.name }}</h2>
+    <div style="margin-left: 2rem; margin-right: 2rem;">
+        <div class="row">
+            <!-- Product Images -->
+            {% if product_info.image_links and product_info.image_links|length > 0 %}
+                <div class="col-md-4">
+                    <div style="margin-bottom: 20px;">
+                        {% set current_image_idx = 0 %}
+                        <img id="productImage"
+                            src="{{ url_for('static', filename='product-images/' ~ product_info.image_links[0]) }}"
+                            style="width: 100%; max-width: 400px; height: auto; border: 1px solid #ddd; border-radius: 4px;"
+                            alt="{{ product_info.name }}">
+                    </div>
+                    {% if product_info.image_links|length > 1 %}
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            {% for image_link in product_info.image_links %}
+                                <img src="{{ url_for('static', filename='product-images/' ~ image_link) }}"
+                                    onclick="changeImage('{{ image_link }}')"
+                                    style="width: 80px; height: 80px; object-fit: cover; cursor: pointer; border: 2px solid #ddd; border-radius: 4px; {% if loop.index0 == 0 %}border-color: #007bff;{% endif %}"
+                                    alt="Thumbnail {{ loop.index }}">
+                            {% endfor %}
+                        </div>
+                        <script>
+                            function changeImage(imageLink) {
+                                document.getElementById('productImage').src = '/static/product-images/' + imageLink;
+                                // Update thumbnail borders
+                                document.querySelectorAll('[onclick^="changeImage"]').forEach(img => {
+                                    img.style.borderColor = '#ddd';
+                                });
+                                event.target.style.borderColor = '#007bff';
+                            }
+                        </script>
+                    {% endif %}
+            </div>
+            {% endif %}
 
-<div class="container">
-    <div class="row">
-        <!-- Product Images -->
-        {% if product_info.image_links and product_info.image_links|length > 0 %}
-        <div class="col-md-4">
-            <div style="margin-bottom: 20px;">
-                {% set current_image_idx = 0 %}
-                <img id="productImage"
-                    src="{{ url_for('static', filename='product-images/' ~ product_info.image_links[0]) }}"
-                    style="width: 100%; max-width: 400px; height: auto; border: 1px solid #ddd; border-radius: 4px;"
-                    alt="{{ product_info.name }}">
+            <div class="col-md-{% if product_info.image_links and product_info.image_links|length > 0 %}8{% else %}12{% endif %}">
+                <!-- Product title, seller info, and rating -->
+                <div style="font-size: 2rem; font-weight: 600;">{{ product_info.name }}</div>
+                <div> Visit (Seller Info (TODO: APPLY))'s Store</div>
+                <div style="margin-top: 0.3rem; display: flex; flex-direction: row; gap: 0.25rem; font-size: 0.8rem;">
+                {% set avg = none %}
+                {% if product_info.review_count and product_info.review_score is not none %}
+                    {% set avg = product_info.review_score / product_info.review_count %}
+                    {{ avg | round(1) }}
+                {% endif %}
+                <div>
+                    {% if avg is not none %}
+                    {% set num_of_full_stars = avg|int %}
+                    {% set has_half_star = 1 if avg - num_of_full_stars >= 0.5 else 0  %}
+                    {% set empty_stars = 5 - num_of_full_stars - has_half_star %}
+                    {% for i in range(num_of_full_stars) %}
+                        <span class="text-warning">★</span>
+                    {% endfor %}
+                    {% if has_half_star %}
+                        <span class="text-warning" style="position: relative; display: inline-block; width: 1em;">
+                        <span style="color: #ffc107; position: absolute; overflow: hidden; width: 50%;">★</span>
+                        <span style="color: #e4e5e9;">★</span>
+                        </span>
+                    {% endif %}
+                    {% for i in range(empty_stars) %}
+                        <span style="color: #e4e5e9;">★</span>
+                    {% endfor %}
+                    {% endif %}
+                    ({{ product_info.review_count }})
+                </div>
+                </div>
+
+                <table class='table table-hover table-bordered'>
+                    <tbody>
+                        <tr>
+                            <th scope="row">Product ID</th>
+                            <td>{{ product_info.id }}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Category</th>
+                            <td>{{ product_info.category_name }}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Description</th>
+                            <td>{{ product_info.description }}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Price</th>
+                            <td>${{product_info.price}}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Availability</th>
+                            <td>{{ 'Available' if product_info.quantity and product_info.quantity > 0 else 'Out of Stock' }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Quantity</th>
+                            <td>{{ product_info.quantity or 0 }}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Average Review</th>
+                        <td>
+                            {% if product_info.review_count > 0 %}
+                                {% set avg = product_info.review_score / product_info.review_count %}
+                                {{ avg | round(1) }}
+                            {% endif %}
+                        </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-            {% if product_info.image_links|length > 1 %}
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                {% for image_link in product_info.image_links %}
-                <img src="{{ url_for('static', filename='product-images/' ~ image_link) }}"
-                    onclick="changeImage('{{ image_link }}')"
-                    style="width: 80px; height: 80px; object-fit: cover; cursor: pointer; border: 2px solid #ddd; border-radius: 4px; {% if loop.index0 == 0 %}border-color: #007bff;{% endif %}"
-                    alt="Thumbnail {{ loop.index }}">
-                {% endfor %}
-            </div>
-            <script>
-                function changeImage(imageLink) {
-                    document.getElementById('productImage').src = '/static/product-images/' + imageLink;
-                    // Update thumbnail borders
-                    document.querySelectorAll('[onclick^="changeImage"]').forEach(img => {
-                        img.style.borderColor = '#ddd';
-                    });
-                    event.target.style.borderColor = '#007bff';
-                }
-            </script>
+        </div>
+    </div>
+
+    <br><br>
+
+    <!-- Feedback Section -->
+    {% if current_user.is_authenticated %}
+        <h3>Your Review</h3>
+        <div class="container">
+            {% if user_feedback and user_feedback|length > 0 %}
+                <!-- User has existing feedback - show link to edit -->
+                {% set existing = user_feedback[0] %}
+                <p>You have already submitted a review.</p>
+                <p>
+                    <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">Edit
+                        Your Review</a>
+                </p>
+            {% else %}
+                <!-- User doesn't have feedback - show link to submit -->
+                <p>
+                    <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">Submit
+                        a Review</a>
+                </p>
             {% endif %}
         </div>
-        {% endif %}
+        <br><br>
+    {% else %}
+            <p><a href="{{ url_for('users.login') }}">Log in</a> to submit a review!</p>
+            <br><br>
+    {% endif %}
 
-        <div
-            class="col-md-{% if product_info.image_links and product_info.image_links|length > 0 %}8{% else %}12{% endif %}">
+    <!-- All Reviews Section -->
+    <h3>All Reviews</h3>
+    {% if feedback_form and feedback_form|length > 0 %}
+        <div class="container">
             <table class='table table-hover table-bordered'>
+                <thead class="thead-dark">
+                    <tr>
+                        <th scope="col">Rating</th>
+                        <th scope="col">Review</th>
+                        <th scope="col">Date Submitted</th>
+                    </tr>
+                </thead>
                 <tbody>
-                    <tr>
-                        <th scope="row">Product ID</th>
-                        <td>{{ product_info.id }}</td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Category</th>
-                        <td>{{ product_info.category_name }}</td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Description</th>
-                        <td>{{ product_info.description }}</td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Price</th>
-                        <td>${{product_info.price}}</td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Availability</th>
-                        <td>{{ 'Available' if product_info.quantity and product_info.quantity > 0 else 'Out of Stock' }}
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Quantity</th>
-                        <td>{{ product_info.quantity or 0 }}</td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Average Review</th>
-                        <td>{{ product_info.review_count or 'N/A' }}</td>
-                    </tr>
+                    {% for feedback in feedback_form %}
+                        <tr>
+                            <td>
+                                {% for i in range(feedback[3]) %}
+                                    ★
+                                {% endfor %}
+                                {% for i in range(5 - feedback[3]) %}
+                                    ☆
+                                {% endfor %}
+                                ({{ feedback[3] }}/5)
+                            </td>
+                            <td>{{ feedback[4] if feedback[4] else 'No review text provided.' }}</td>
+                            <td>{{ feedback[5] }}</td>
+                        </tr>
+                    {% endfor %}
                 </tbody>
             </table>
         </div>
-    </div>
-</div>
-
-<br><br>
-
-<!-- Feedback Section -->
-{% if current_user.is_authenticated %}
-<h3>Your Review</h3>
-<div class="container">
-    {% if user_feedback and user_feedback|length > 0 %}
-    <!-- User has existing feedback - show link to edit -->
-    {% set existing = user_feedback[0] %}
-    <p>You have already submitted a review.</p>
-    <p>
-        <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">Edit
-            Your Review</a>
-    </p>
     {% else %}
-    <!-- User doesn't have feedback - show link to submit -->
-    <p>
-        <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">Submit
-            a Review</a>
-    </p>
+        <p>No reviews yet. Be the first to review this product!</p>
     {% endif %}
-</div>
-<br><br>
-{% else %}
-<p><a href="{{ url_for('users.login') }}">Log in</a> to submit a review!</p>
-<br><br>
-{% endif %}
-
-<!-- All Reviews Section -->
-<h3>All Reviews</h3>
-{% if feedback_form and feedback_form|length > 0 %}
-<div class="container">
-    <table class='table table-hover table-bordered'>
-        <thead class="thead-dark">
-            <tr>
-                <th scope="col">Rating</th>
-                <th scope="col">Review</th>
-                <th scope="col">Date Submitted</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for feedback in feedback_form %}
-            <tr>
-                <td>
-                    {% for i in range(feedback[3]) %}
-                    ★
-                    {% endfor %}
-                    {% for i in range(5 - feedback[3]) %}
-                    ☆
-                    {% endfor %}
-                    ({{ feedback[3] }}/5)
-                </td>
-                <td>{{ feedback[4] if feedback[4] else 'No review text provided.' }}</td>
-                <td>{{ feedback[5] }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
-{% else %}
-<p>No reviews yet. Be the first to review this product!</p>
-{% endif %}
 
 {% else %}
-<p>Product not found.</p>
+    <p>Product not found.</p>
 {% endif %}
 
 {% endblock %}

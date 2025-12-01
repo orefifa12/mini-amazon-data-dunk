@@ -1,10 +1,11 @@
-from flask import render_template, request, jsonify, Blueprint
+from flask import render_template, request, jsonify, Blueprint, redirect, url_for
 from flask_login import current_user
 from .models.product import Product
 from .models.product_feedback import ProductFeedback
 
 bp = Blueprint('product', __name__)
 
+# Gets highest cost items based on input value
 @bp.route('/get_highest_cost_k', methods=['GET'])
 def get_highest_cost_k():
     # get highestCostProducts based on input
@@ -14,16 +15,34 @@ def get_highest_cost_k():
     # return 
     return jsonify(highestCostProducts)
 
+# Gets searches based on search value, category, and sorting
 @bp.route('/search/', methods=['GET'])
 def search():
+    # Get search and trim
     search = request.args.get("search")
-    products = Product.search(search)
-    print(products)
+    print(f"search: {search}")
+    # If search is blank, redirect to previous page or index
+    if (search == ""):
+        return redirect(request.referrer or url_for('index.index'))
+    search = search.lstrip().rstrip()
+
+    # Get category ID
+    search_cid = request.args.get("categories")
+
+    # Get filtering Option
+    sort_option = request.args.get("sortby")
+
+    products = Product.search(search, search_cid, sort_option)
+
+    # Persistence of search, category, and sort is intended
     return render_template('product/product_search.html',
                            products=products,
-                           search=search
+                           search=search,
+                           search_cid=search_cid,
+                           sort_id=sort_option,
                            )
 
+# Gets product page based on selected product ID
 @bp.route('/product/<int:product_id>', methods=['GET'])
 def product_page(product_id):
     product = Product.get(product_id)

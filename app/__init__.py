@@ -7,7 +7,6 @@ from .db import DB
 login = LoginManager()
 login.login_view = 'users.login'
 
-
 def create_app():
     app = Flask(__name__, static_folder='static')
     app.config.from_object(Config)
@@ -35,4 +34,11 @@ def create_app():
 
     from .product_feedback import bp as product_feedback_bp
     app.register_blueprint(product_feedback_bp)
+
+    # global var of categories for base's category search.
+    @app.context_processor
+    def inject_categories():
+        from .product import Product
+        return dict(categories=Product.list_categories())
+
     return app

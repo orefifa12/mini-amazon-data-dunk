@@ -8,9 +8,10 @@ class Product:
         category_name=None,
         description=None,
         main_sid=None,
-        image_links=None,
+        inventory_id=None,
         review_count=None,
-        review_score=None
+        review_score=None,
+        image_links=None,
     ):
         self.id = id
         self.name = name
@@ -19,9 +20,10 @@ class Product:
         self.category_name = category_name
         self.description = description
         self.main_sid = main_sid
-        self.image_links = image_links or []
+        self.inventory_id = inventory_id
         self.review_count = review_count
         self.review_score = review_score
+        self.image_links = image_links or []
 
     @staticmethod
     def _add_images(rows):
@@ -56,7 +58,10 @@ class Product:
                 Inventory.quantity AS quantity,
                 Categories.name as category_name,
                 description,
-                main_sid
+                main_sid,
+                Inventory.id AS inventory_id,
+                review_count,
+                review_score
             FROM Products
             LEFT JOIN Categories ON Products.cid = Categories.id
             LEFT JOIN Inventory ON Products.id = Inventory.pid
@@ -82,7 +87,10 @@ class Product:
                 Inventory.quantity AS quantity,
                 Categories.name as category_name,
                 description,
-                main_sid
+                main_sid,
+                Inventory.id AS inventory_id,
+                review_count,
+                review_score
             FROM Products
             LEFT JOIN Categories ON Products.cid = Categories.id
             LEFT JOIN Inventory ON Products.id = Inventory.pid
@@ -106,7 +114,10 @@ class Product:
                 Inventory.quantity AS quantity,
                 Categories.name as category_name,
                 description,
-                main_sid
+                main_sid,
+                Inventory.id AS inventory_id,
+                review_count,
+                review_score
             FROM Products
             LEFT JOIN Categories ON Products.cid = Categories.id
             LEFT JOIN Inventory ON Products.id = Inventory.pid
@@ -118,13 +129,33 @@ class Product:
         return Product._add_images(rows)
 
     @staticmethod
-    def search(search):
+    def search(search, search_cid='All', sortby='alphabetical'):
         """
         Search by product name (case-insensitive).
         """
+        # determine the category
+        if search_cid in (None, "", "All"):
+            search_cid = None
+        else:
+            search_cid = int(search_cid)
+
+        # determine the sort_option
+        order_clause = ''
+        match (sortby):
+            case 'alphabetical':
+                order_clause = 'ORDER BY Products.name'
+            case 'alphabetical-reversed':
+                order_clause = 'ORDER BY Products.name DESC'
+            case 'price':
+                order_clause = 'ORDER BY Inventory.price'
+            case 'price-reversed':
+                order_clause = 'ORDER BY Inventory.price DESC'
+            case 'avg-reviews':
+                order_clause = 'ORDER BY (review_score::float / NULLIF(review_count, 0)) DESC NULLS LAST'
+
         formatted_search = f"%{search}%"
         rows = app.db.execute(
-            """
+            f"""
             SELECT
                 Products.id,
                 Products.name AS name,
@@ -132,15 +163,20 @@ class Product:
                 Inventory.quantity AS quantity,
                 Categories.name as category_name,
                 description,
-                main_sid
+                main_sid,
+                Inventory.id AS inventory_id,
+                review_count,
+                review_score
             FROM Products
             LEFT JOIN Categories ON Products.cid = Categories.id
             LEFT JOIN Inventory ON Products.id = Inventory.pid
                                 AND Products.main_sid = Inventory.sid
-            WHERE Products.name LIKE :search
-            ORDER BY Products.name
+            WHERE (Products.name ILIKE :search OR Products.description ILIKE :search)
+                AND (:cid is NULL  OR Products.cid = :cid) 
+            {order_clause}
             """,
-            search=formatted_search
+            search=formatted_search,
+            cid=search_cid
         )
         return Product._add_images(rows)
 
@@ -158,7 +194,10 @@ class Product:
                 Inventory.quantity AS quantity,
                 Categories.name as category_name,
                 description,
-                main_sid
+                main_sid,
+                Inventory.id AS inventory_id,
+                review_count,
+                review_score
             FROM Products
             LEFT JOIN Categories ON Products.cid = Categories.id
             LEFT JOIN Inventory ON Products.id = Inventory.pid

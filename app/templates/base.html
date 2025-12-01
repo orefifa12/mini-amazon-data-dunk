@@ -5,7 +5,7 @@
   <title>Mini Amazon</title>
   <script src="//code.jquery.com/jquery-1.11.1.min.js"></script>
   <link href="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
-  <script src="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/example.css') }}">
   <style>
     body {
@@ -20,7 +20,7 @@
     .sidenav {
       height: 100%;
       background-color: #000;
-      overflow-x: hidden;
+      overflow: visible;
       padding-top: 20px;
     }
 
@@ -42,18 +42,67 @@
       background-color: #000 !important;
       color: #fff;
     }
+
+    .dropdown-menu {
+      top: 100% !important;
+      left: 0 !important;
+      transform: none !important;
+    }
+
+    #categoriesDropdownMenu,
+    #productSearch input[type="search"],
+    #productSearch input[type="submit"] {
+      height: 2.5rem;
+    }
+
+    select {
+      width: auto;
+      max-width: 7rem;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
   </style>
 </head>
 
 <body>
-  <div class="sidenav" style="padding-left: 1rem; padding-right: 1rem;">
+  <!-- Navbar component -->
+  <div class="sidenav" style="padding-left: 1rem; padding-right: 1rem; padding-bottom: 0.001rem;">
     {% block msg %}
     <h1 style="color:aliceblue">Data Dunkazon</h1>
-    <form id="productSearch" method="get" action="{{ url_for('product.search')}}">
+    
+    <!-- Search component with categories -->
+    <form style="display: flex; flex-direction: row; margin: 0;" id="productSearch" method="get" action="{{ url_for('product.search')}}">
+      <input type="hidden" name="sortby" value="{{ sort_id }}">
+      <select name="categories" id="categories">
+        <!-- Default "all" option -->
+        <option
+          style="padding: 0.5rem"
+          class="dropdown-item"
+          value="All"
+          {% if search_cid == "All" or not search_cid%}selected{% endif %}
+        >
+          All
+        </option>
+
+        <!-- All other options -->
+        {% for id, name in categories %}
+          <option
+            style="padding: 0.5rem"
+            class="dropdown-item"
+            value="{{ id }}"
+            {% if search_cid and search_cid|string == id|string %}selected{% endif %}
+          >
+            {{ name }}
+          </option>
+        {% endfor %}
+      </select>
+
       <input type="search" name="search" placeholder="Search For Product"
         value="{{search if search is defined else ''}}" />
       <input type="submit" value="Search" />
     </form>
+
     <div style="color: aliceblue; text-align: right; margin-bottom: 25px">
       {% if current_user.is_authenticated %}
       Hello {{current_user.firstname}}! <a href="{{ url_for('users.logout') }}" type="button" class="btn btn-light">Log
@@ -62,7 +111,9 @@
       <a href="{{ url_for('users.login') }}" type="button" class="btn btn-light">Log in</a>
       {% endif %}
       <br><br>
-      <div style="margin: 10px 0;">
+
+      <!-- list of options to choose -->
+      <div>
         <a href="{{ url_for('index.index') }}" type="button" class="btn btn-warning">Home</a>
         {% if current_user.is_authenticated and current_user.is_seller %}
           <a href="{{ url_for('sellers.seller_inventory') }}" type="button" class="btn btn-warning">My Inventory</a>
@@ -74,14 +125,17 @@
         <a href="{{ url_for('wishlist.wishlist') }}" type="button" class="btn btn-warning">My Wishlist</a>
         <a href="{{ url_for('product_feedback.my_feedback') }}" type="button" class="btn btn-warning">My Reviews</a>
       </div>
+
       {% if current_user.is_authenticated and (not current_user.is_seller) %}
         <form method="post" action="{{ url_for('users.become_seller') }}">
           <button type="submit" class="btn btn-sm btn-outline-info">Become a Seller</button>
         </form>
       {% endif %}
     </div>
+
     {% endblock %}
   </div>
+
   <div class="main">
     {% block content %}{% endblock %}
   </div>
