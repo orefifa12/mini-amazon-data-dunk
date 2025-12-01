@@ -8,7 +8,7 @@ num_users = 100
 num_products = 2000
 num_purchases = 2500
 num_categories = 15
-num_feedback = 100
+num_feedback = 10000
 
 Faker.seed(0)
 fake = Faker()
