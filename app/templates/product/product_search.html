@@ -1,36 +1,18 @@
-<!--
-  Template: product_search.html
-  Purpose:
-    - Displays product search results with sorting, filtering, pagination, and tag-based refinement.
-    - Provides dynamic tag autocomplete powered by backend search.
-    - Shows product cards with rating, price, and inventory-based add-to-cart logic.
-
-  Notes:
-    - Filtering and sorting preserve state across pagination using hidden inputs.
-    - Tag filters allow multiple selections and dynamically update UI chips.
-    - Autocomplete dropdown hides automatically when user clicks outside or loses focus.
--->
-
 {% extends "base.html" %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/product_search.css') }}">
 
 <br><br>
 
 <!-- Display for search value and sorting -->
-<div class="top-container">
-  <div style="font-size: 1.1rem;"><strong>"{{ total_count }}"</strong> Results for <strong>"{{ search }}"</strong>:</div>
+<div style="display: flex; flex-direction: row; justify-content: space-between;margin-left: 0.5rem; margin-right: 0.5rem; margin-bottom: 0.5rem;">
+  <div style="font-size: 1.1rem;">Results for <strong>"{{ search }}"</strong>:</div>
 
   <!-- Sorting selection component -->
-   <form class="selection-component" id="sortby" method="get" action="{{ url_for('product.search' )}}">
+   <form style="display: flex;  align-items: center;" id="sortby" method="get" action="{{ url_for('product.search' )}}">
     <input type="hidden" name="search" value="{{ search }}">
     <input type="hidden" name="categories" value="{{ search_cid }}">
-    {% for k, v in filters.items() %}
-        <input type="hidden" name="filters[{{ k }}]" value="{{ v }}">
-    {% endfor %}
-
-    <select style="min-width: 200px; border-width: 1px; border-radius: 0.3rem;" name="sortby" id="sortby" onchange="this.form.submit()">
+    <select style="min-width: 200px;" name="sortby" id="sortby" onchange="this.form.submit()">
         <option value="" disabled>Sort By:</option>
         <!-- Alphabetical is current the default -->
         <option
@@ -72,409 +54,102 @@
    </form>
 </div>
 
+<!-- Display for all results -->
+<div class="product-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100%, 1fr)); gap: 1rem; padding: 1rem;">
 
-<div class="row-container">
-  <!-- Filters Section -->
-  <div class="filter-container">
-    <form class="filter-component" id="fitlers" method="get" action="{{ url_for('product.search' )}}">
-      <input type="hidden" name="search" value="{{ search }}">
-      <input type="hidden" name="categories" value="{{ search_cid }}">
-      <input type="hidden" name="search" value="{{ sortby }}">
+  {% for product in products %}
+  <div class="product-card" style="border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; background: white;">
+    <div style="display: flex; flex-direction: row;">
+      <!-- Product image -->
+      <div style="height: 200px; width: 200px; display: flex; flex-shrink: 0; align-items: center; justify-content: center; overflow: hidden;">
+        <img src="{{ url_for('static', filename='product-images/' ~ product.image_links[0]) }}"
+            style="width: 100%; height: auto; object-fit: contain; cursor: pointer;"
+            onclick="window.location='{{ url_for('product.product_page', product_id=product.id) }}'"
+        >
+      </div>
 
-      <!-- Price -->
-      <div class="filter-item">
-        <div class="filter-text">Price</div>
-        <div class="price-inputs-container">
-          <input name="filters[min_price]" class="price-filter-input" type="number" min="0" placeholder="min" value="{{ filters.min_price }}">
-          <input name="filters[max_price]" class="price-filter-input" type="number" placeholder="max" value="{{ filters.max_price }}">
+      <div style="flex-grow: 1;"> 
+        <!-- Product name -->
+        <div style="margin-top: 0.5rem; font-weight: bold; font-size: 1rem;">
+          <a
+            style="font-size: 18px; color: black;"
+            href="{{ url_for('product.product_page', product_id=product.id) }}"
+            onmouseover="this.style.textDecoration='none'; this.style.color='#ff9107'"
+            onmouseout="this.style.textDecoration='none'; this.style.color='black'"
+          >
+            {{ product.name }}
+          </a>
         </div>
-      </div>
-      <!-- Average Reviews -->
-      <div class="filter-item">
-        <div class="filter-text">Customer Reviews</div>
-        <div class="review-radios">
-          <label class="review-row">
-            <input name="filters[reviews]" class="reviews-radio" type="radio" value="1" {% if filters.reviews == "1" %}checked{% endif %}>
-            <span class="text-warning">★</span>
-            <span style="color: #e4e5e9;">★★★★</span>
-          </label>
-
-          <label class="review-row">
-            <input name="filters[reviews]" class="reviews-radio" type="radio" value="2" {% if filters.reviews == "2" %}checked{% endif %}>
-            <span class="text-warning">★★</span>
-            <span style="color: #e4e5e9;">★★★</span>
-          </label>
-
-          <label class="review-row">
-            <input name="filters[reviews]" class="reviews-radio" type="radio" value="3" {% if filters.reviews == "3" %}checked{% endif %}>
-            <span class="text-warning">★★★</span>
-            <span style="color: #e4e5e9;">★★</span>
-          </label>
-
-          <label class="review-row">
-            <input name="filters[reviews]" class="reviews-radio" type="radio" value="4" {% if filters.reviews == "4" %}checked{% endif %}>
-            <span class="text-warning">★★★★</span>
-            <span style="color: #e4e5e9;">★</span>
-          </label>
-
-          <label class="review-row">
-            <input name="filters[reviews]" class="reviews-radio" type="radio" value="5" {% if filters.reviews == "5" %}checked{% endif %}>
-            <span class="text-warning">★★★★★</span>
-          </label>
-        </div>
-      </div>
-      
-      <!-- Total Review Count -->
-      <div class="filter-item">
-        <div class="filter-text">Min. Reviews</div>
-        <input name="filters[review_count]" class="price-filter-input" type="number" min="0" placeholder="ex. 1000" value="{{ filters.review_count }}">
-
-      </div>
-  
-      <!-- Tags -->
-      <div class="filter-item">
-        <div class="filter-text">Tags</div>
-          <!-- Selected tag chips -->
-          <div id="selected-tags" class="selected-tags">
-            {% if filters.tags %}
-              {% for tag in filters.tags if filters.tags %}
-                <span class="tag-chip">
-                  {{ tag }}
-                  <button type="button" class="remove-tag-btn" onclick="removeTag('{{ tag }}')">×</button>
+        <!-- Average rating -->
+        <div style="margin-top: 0.3rem; display: flex; flex-direction: row; gap: 0.25rem; font-size: 0.8rem;">
+          {% set avg = none %}
+          {% if product.review_count and product.review_score is not none %}
+              {% set avg = product.review_score / product.review_count %}
+              {{ avg | round(1) }}
+          {% endif %}
+          <div>
+            {% if avg is not none %}
+              {% set num_of_full_stars = avg|int %}
+              {% set has_half_star = 1 if avg - num_of_full_stars >= 0.5 else 0  %}
+              {% set empty_stars = 5 - num_of_full_stars - has_half_star %}
+              {% for i in range(num_of_full_stars) %}
+                <span class="text-warning">★</span>
+              {% endfor %}
+              {% if has_half_star %}
+                <span class="text-warning" style="position: relative; display: inline-block; width: 1em;">
+                  <span style="color: #ffc107; position: absolute; overflow: hidden; width: 50%;">★</span>
+                  <span style="color: #e4e5e9;">★</span>
                 </span>
+              {% endif %}
+              {% for i in range(empty_stars) %}
+                <span style="color: #e4e5e9;">★</span>
               {% endfor %}
             {% endif %}
           </div>
-
-          <!-- Search box -->
-          <input 
-            type="text" 
-            id="tag-search" 
-            placeholder="Search tags..."
-            autocomplete="off"
-            class="tag-search-input"
-          >
-          
-          <!-- Autocomplete dropdown -->
-          <div id="tag-suggestions" class="tag-suggestions"></div>
-
-
-          <!-- Hidden input to hold tags list (comma-separated) -->
-          <input 
-            type="hidden" 
-            name="filters[tags]" 
-            id="tags-hidden-input" 
-            value="{{ filters.tags|join(',') if filters.tags else '' }}"
-          >
-      </div>
-  
-      <button class="save-button">Save</button>
-    </form>
-  </div>
-  
-  <!-- Display for all results -->
-  {% if products|length > 0 %}
-    <div class="product-grid">
-      {% for product in products %}
-      <div class="product-card">
-        <div style="display: flex; flex-direction: column;">
-          <!-- Product image -->
-          <div class="product-image-container">
-            <img src="{{ url_for('static', filename='product-images/' ~ product.image_links[0]) }}"
-                class="product-image"
-                onclick="window.location='{{ url_for('product.product_page', product_id=product.id) }}'"
-            >
-          </div>
-    
-          <div style="flex-grow: 1;"> 
-            <!-- Product name -->
-            <div class="product-name">
-              <a
-                style="font-size: 18px; color: black;"
-                href="{{ url_for('product.product_page', product_id=product.id) }}"
-                onmouseover="this.style.textDecoration='none'; this.style.color='#ff9107'"
-                onmouseout="this.style.textDecoration='none'; this.style.color='black'"
-              >
-                {{ product.name }}
-              </a>
-            </div>
-            <!-- Average rating -->
-            <div class="avg-rating-container">
-              {% set avg = none %}
-              {% if product.review_count and product.review_score is not none %}
-                  {% set avg = product.review_score / product.review_count %}
-                  {{ avg | round(1) }}
-              {% endif %}
-              <div>
-                {% if avg is not none %}
-                  {% set num_of_full_stars = avg|int %}
-                  {% set has_half_star = 1 if avg - num_of_full_stars >= 0.5 else 0  %}
-                  {% set empty_stars = 5 - num_of_full_stars - has_half_star %}
-                  {% for i in range(num_of_full_stars) %}
-                    <span class="text-warning">★</span>
-                  {% endfor %}
-                  {% if has_half_star %}
-                    <span class="text-warning" style="position: relative; display: inline-block; width: 1em;">
-                      <span style="color: #ffc107; position: absolute; overflow: hidden; width: 50%;">★</span>
-                      <span style="color: #e4e5e9;">★</span>
-                    </span>
-                  {% endif %}
-                  {% for i in range(empty_stars) %}
-                    <span style="color: #e4e5e9;">★</span>
-                  {% endfor %}
-                  ({{product.review_count}})
-                {% endif %}
-              </div>
-            </div>
-            <!-- Price -->
-            <div class="price-container">
-              <div class="price-symbol">$</div>
-              <div class="price-value">
-                {{ product.price }}
-              </div>
-            </div>
-        
-            <!-- Add to Cart based on quantity -->
-            <div style="font-size: 0.9rem; margin-bottom: 0.5rem; margin-top: 0.5rem;">
-              <form class="ajax-add-to-cart" action="{{ url_for('carts.add_to_cart') }}" method="POST">
-                {% if product.quantity > 0 %}
-                  <input type="hidden" name="inventory_id" value="{{ product.inventory_id }}">
-                  <button
-                    class="add-to-cart-btn"
-                    onmouseover="this.style.opacity='0.8'"
-                    onmouseout="this.style.opacity='1'"
-                  >
-                    Add to cart
-                  </button>
-                  {% if product.quantity < 50 %}
-                    <div style="font-size: 0.9rem; color:red; margin-top: 0.5rem;">
-                      Only {{ product.quantity }} left in stock- order soon.
-                    </div>
-                  {% endif %}
-                {% else %}
-                  <button
-                    class="out-of-stock-btn"
-                    type="button"
-                    onmouseover="this.style.opacity='0.6'"
-                    onmouseout="this.style.opacity='1'"
-                    onclick="window.location='{{ url_for('product.product_page', product_id=product.id) }}'"
-                  >
-                    See options
-                  </button>
-                {% endif %}
-              </form>
-            </div>    
+        </div>
+        <!-- Price -->
+        <div style="display: flex; flex-direction: row;">
+          <div style="margin-top: 0.9rem; font-weight: bold">$</div>
+          <div style="margin-top: 0.5rem; font-size: 1.75rem; font-weight: 600;">
+            {{ product.price }}
           </div>
         </div>
+    
+        <!-- Add to Cart based on quantity -->
+        <div style="font-size: 0.9rem; margin-bottom: 0.5rem; margin-top: 0.5rem;">
+          <form action="{{ url_for('carts.add_to_cart') }}" method="POST">
+            {% if product.quantity > 0 %}
+              <input type="hidden" name="inventory_id" value="{{ product.inventory_id }}">
+              <button
+                style="background-color: #ffc107; border-width: 0; border-radius: 1rem; padding-bottom: 0.25rem; padding-top: 0.25rem; padding-left: 0.7rem; padding-right: 0.7rem; transition: opacity 0.2s; cursor: pointer;"
+                onmouseover="this.style.opacity='0.8'"
+                onmouseout="this.style.opacity='1'"
+              >
+                Add to cart
+              </button>
+              {% if product.quantity < 50 %}
+                <div style="font-size: 0.9rem; color:red; margin-top: 0.5rem;">
+                  Only {{ product.quantity }} left in stock- order soon.
+                </div>
+              {% endif %}
+            {% else %}
+              <button
+                style="border-width: 0; border-radius: 1rem; padding-bottom: 0.25rem; padding-top: 0.25rem; padding-left: 0.7rem; padding-right: 0.7rem; transition: opacity 0.2s; cursor: pointer;"
+                type="button"
+                onmouseover="this.style.opacity='0.6'"
+                onmouseout="this.style.opacity='1'"
+                onclick="window.location='{{ url_for('product.product_page', product_id=product.id) }}'"
+              >
+                See options
+              </button>
+            {% endif %}
+          </form>
+        </div>    
       </div>
-      {% endfor %}
     </div>
-  {% else %}
-    <div style="width: 100%; font-size: 2rem; display:flex; flex-direction: column; align-items: center; justify-content: center;">
-      <img
-        style="width: 10rem; aspect-ratio: 1/1;"
-        src="../../static/sad_basketball.png"
-      />
-      <div>
-        Hmmm... no results for <strong>"{{ search }}"</strong> were found with the filters.
-      </div>
-    </div>
-  {% endif %}
+  </div>
+  {% endfor %}
 
 </div>
 
-<!-- Display for pagination -->
-{% if product|length > 0 %}
-  <div style="display: flex; flex-direction: row; justify-content: center;">
-    <form method="get" action="{{ url_for('product.search') }}" style="display:inline;">
-      <input type="hidden" name="search" value="{{ search }}">
-      <input type="hidden" name="categories" value="{{ search_cid }}">
-      <input type="hidden" name="sortby" value="{{ sort_id }}">
-      {% for k, v in filters.items() %}
-        <input type="hidden" name="filters[{{ k }}]" value="{{ v }}">
-      {% endfor %}
-      <button
-        name="page"
-        value="{{ page - 1 }}"
-        style="box-shadow: rgba(0, 0, 0, 0.15) 1.95px 1.95px 2.6px; padding: 1rem; border-width: 0; border-top-left-radius: 1rem; border-bottom-left-radius: 1rem;"
-        {% if page <= 1 %}disabled{% endif %}
-      >
-        Prev
-      </button>
-    </form>
-
-    {% set start_page = page - 2 %}
-    {% set end_page = page + 2 %}
-
-    {% if start_page < 1 %}
-        {% set end_page = end_page + (1 - start_page) %}
-        {% set start_page = 1 %}
-    {% endif %}
-
-    {% if end_page > total_pages %}
-        {% set start_page = start_page - (end_page - total_pages) %}
-        {% set end_page = total_pages %}
-    {% endif %}
-
-    {% if start_page < 1 %}
-        {% set start_page = 1 %}
-    {% endif %}  
-    
-    {% for p in range(start_page, end_page + 1) %}
-      <form method="get" action="{{ url_for('product.search') }}" style="display:inline;">
-        <input type="hidden" name="search" value="{{ search }}">
-        <input type="hidden" name="categories" value="{{ search_cid }}">
-        <input type="hidden" name="sortby" value="{{ sort_id }}">
-        {% for k, v in filters.items() %}
-          <input type="hidden" name="filters[{{ k }}]" value="{{ v }}">
-        {% endfor %}
-        <button
-          name="page"
-          value="{{ p }}"
-          style="box-shadow: rgba(0, 0, 0, 0.15) 1.95px 1.95px 2.6px; padding: 1rem; border-width: 0; {{ 'border-width: 1px; background-color:#ffc107; font-weight:bold;' if p == page else '' }}"
-        >
-          {{ p }}
-        </button>
-      </form>
-    {% endfor %}
-    
-    <form method="get" action="{{ url_for('product.search') }}" style="display:inline;">
-      <input type="hidden" name="search" value="{{ search }}">
-      <input type="hidden" name="categories" value="{{ search_cid }}">
-      <input type="hidden" name="sortby" value="{{ sort_id }}">
-      {% for k, v in filters.items() %}
-        <input type="hidden" name="filters[{{ k }}]" value="{{ v }}">
-      {% endfor %}
-
-      <button
-        name="page"
-        value="{{ page + 1 }}"
-        style="box-shadow: rgba(0, 0, 0, 0.15) 1.95px 1.95px 2.6px; padding: 1rem; border-width: 0; border-top-right-radius: 1rem; border-bottom-right-radius: 1rem;"
-        {% if page >= total_pages %}disabled{% endif %}
-      >
-        Next
-      </button>
-    </form> 
-  </div>
-{% endif %}
-
-<br />
-
-<script>
-  // Load previously selected tags from server-rendered hidden input
-  let selectedTags = new Set(
-    "{{ filters.tags|join(',') if filters.tags else '' }}"
-      .split(',')
-      .filter(t => t)
-  );
-
-  // Sync initial selected tag list to hidden input for form submission
-  document.getElementById("tags-hidden-input").value = [...selectedTags].join(",");
-
-  // TAG SEARCH INPUT
-  const searchInput = document.getElementById("tag-search");
-  const suggestionsBox = document.getElementById("tag-suggestions");
-
-// Handle live tag autocomplete queries as user types
-searchInput.addEventListener("input", async () => {
-      let query = searchInput.value.trim();
-      if (!query) {
-          suggestionsBox.style.display = "none";
-          return;
-      }
-
-      // Fetch matching tags from backend
-      let response = await fetch(`{{ url_for('product.search_tags') }}?query=${encodeURIComponent(query)}`);
-      let tags = await response.json();
-
-      // Clear previous suggestions and show dropdown
-      suggestionsBox.innerHTML = "";
-      suggestionsBox.style.display = "block";
-
-      // Build clickable dropdown items for each suggested tag
-      tags.forEach(tag => {
-          const div = document.createElement("div");
-          div.className = "tag-suggestion-item";
-          div.textContent = tag;
-          div.onclick = () => addTag(tag);
-          suggestionsBox.appendChild(div);
-      });
-  });
-
-  // Add a tag to the selectedTags set and update UI
-  function addTag(tag) {
-      if (selectedTags.has(tag)) return;
-
-      selectedTags.add(tag);
-      updateSelectedTags();
-  }
-
-  // Remove a tag from selection and refresh UI
-  function removeTag(tag) {
-      selectedTags.delete(tag);
-      updateSelectedTags();
-  }
-
-  // Re-render selected tag chips and sync hidden input
-  function updateSelectedTags() {
-      const container = document.getElementById("selected-tags");
-      container.innerHTML = "";
-
-      selectedTags.forEach(tag => {
-          const chip = document.createElement("span");
-          chip.className = "tag-chip";
-          chip.innerHTML = `${tag}<button type="button" class="remove-tag-btn" onclick="removeTag('${tag}')">×</button>`;
-          container.appendChild(chip);
-      });
-
-      document.getElementById("tags-hidden-input").value = [...selectedTags].join(",");
-  }
-
-  // Hide suggestions when clicking outside
-  // Hide autocomplete dropdown when clicking outside of the search box
-  document.addEventListener("click", (event) => {
-      const isClickInside =
-          searchInput.contains(event.target) ||
-          suggestionsBox.contains(event.target);
-
-      if (!isClickInside) {
-          suggestionsBox.style.display = "none";
-      }
-  });
-
-  // Optional delay ensures dropdown item clicks still register before hiding
-  searchInput.addEventListener("blur", () => {
-      setTimeout(() => { 
-          suggestionsBox.style.display = "none"; 
-      }, 150);
-  });
-</script>
-
-<script>
-document.querySelectorAll(".ajax-add-to-cart").forEach(form => {
-    form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-
-        const formData = new FormData(form);
-        const inventory_id = formData.get("inventory_id");
-        const quantity = 1;
-
-        const response = await fetch("{{ url_for('carts.add_to_cart') }}", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ inventory_id, quantity })
-        });
-
-        const result = await response.json();
-
-        if (result.success) {
-            alert("Added to cart!");
-        } else if (result.error === "login_required") {
-            window.location = "{{ url_for('users.login') }}";
-        } else {
-            alert("Failed to add item.");
-        }
-    });
-});
-</script>
 {% endblock %}
