@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/product_page.css') }}">
 
 <br><br>
 
@@ -14,15 +15,16 @@
                         {% set current_image_idx = 0 %}
                         <img id="productImage"
                             src="{{ url_for('static', filename='product-images/' ~ product_info.image_links[0]) }}"
-                            style="width: 100%; max-width: 400px; height: auto; border: 1px solid #ddd; border-radius: 4px;"
+                            class="product-main-image"
                             alt="{{ product_info.name }}">
                     </div>
                     {% if product_info.image_links|length > 1 %}
-                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <div class="thumbnail-row">
                             {% for image_link in product_info.image_links %}
                                 <img src="{{ url_for('static', filename='product-images/' ~ image_link) }}"
                                     onclick="changeImage('{{ image_link }}')"
-                                    style="width: 80px; height: 80px; object-fit: cover; cursor: pointer; border: 2px solid #ddd; border-radius: 4px; {% if loop.index0 == 0 %}border-color: #007bff;{% endif %}"
+                                    class="thumbnail-image"
+                                    style="{% if loop.index0 == 0 %}border-color: #007bff;{% endif %}"
                                     alt="Thumbnail {{ loop.index }}">
                             {% endfor %}
                         </div>
@@ -41,75 +43,63 @@
             {% endif %}
 
             <div class="col-md-{% if product_info.image_links and product_info.image_links|length > 0 %}8{% else %}12{% endif %}">
-                <!-- Product title, seller info, and rating -->
-                <div style="font-size: 2rem; font-weight: 600;">{{ product_info.name }}</div>
-                <div> Visit (Seller Info (TODO: APPLY))'s Store</div>
-                <div style="margin-top: 0.3rem; display: flex; flex-direction: row; gap: 0.25rem; font-size: 0.8rem;">
-                {% set avg = none %}
-                {% if product_info.review_count and product_info.review_score is not none %}
-                    {% set avg = product_info.review_score / product_info.review_count %}
-                    {{ avg | round(1) }}
-                {% endif %}
-                <div>
-                    {% if avg is not none %}
-                    {% set num_of_full_stars = avg|int %}
-                    {% set has_half_star = 1 if avg - num_of_full_stars >= 0.5 else 0  %}
-                    {% set empty_stars = 5 - num_of_full_stars - has_half_star %}
-                    {% for i in range(num_of_full_stars) %}
-                        <span class="text-warning">★</span>
-                    {% endfor %}
-                    {% if has_half_star %}
-                        <span class="text-warning" style="position: relative; display: inline-block; width: 1em;">
-                        <span style="color: #ffc107; position: absolute; overflow: hidden; width: 50%;">★</span>
-                        <span style="color: #e4e5e9;">★</span>
-                        </span>
-                    {% endif %}
-                    {% for i in range(empty_stars) %}
-                        <span style="color: #e4e5e9;">★</span>
-                    {% endfor %}
-                    {% endif %}
-                    ({{ product_info.review_count }})
+                <!-- Product Name -->
+                <div class="product-title">{{ product_info.name }}</div>
+                <!-- Product Category -->
+                <div class="category-container">
+                    <div class="category-text">Category:</div>
+                    <a href="{{ url_for('product.search', search="", categories=product_info.category_name) }}">
+                        {{ product_info.category_name }}
+                    </a>
                 </div>
+                <!-- Seller Link -->
+                <div> Visit (Seller Info (TODO: APPLY))'s Store</div>
+                <!-- Rating -->
+                <div class="rating-row">
+                    {% set avg = none %}
+                    {% if product_info.review_count and product_info.review_score is not none %}
+                        {% set avg = product_info.review_score / product_info.review_count %}
+                        {{ avg | round(1) }}
+                    {% endif %}
+                    <div>
+                        {% if avg is not none %}
+                        {% set num_of_full_stars = avg|int %}
+                        {% set has_half_star = 1 if avg - num_of_full_stars >= 0.5 else 0  %}
+                        {% set empty_stars = 5 - num_of_full_stars - has_half_star %}
+                        {% for i in range(num_of_full_stars) %}
+                            <span class="text-warning">★</span>
+                        {% endfor %}
+                        {% if has_half_star %}
+                            <span class="text-warning" style="position: relative; display: inline-block; width: 1em;">
+                            <span style="color: #ffc107; position: absolute; overflow: hidden; width: 50%;">★</span>
+                            <span style="color: #e4e5e9;">★</span>
+                            </span>
+                        {% endif %}
+                        {% for i in range(empty_stars) %}
+                            <span style="color: #e4e5e9;">★</span>
+                        {% endfor %}
+                        {% endif %}
+                        ({{ product_info.review_count }})
+                    </div>
+                </div>
+                <hr />
+
+                <!-- General Product Price -->
+                <div class="price-container">
+                    <div class="price-symbol">$</div>
+                    <div class="price-value">
+                        {{ product_info.price }}
+                    </div>
                 </div>
 
-                <table class='table table-hover table-bordered'>
-                    <tbody>
-                        <tr>
-                            <th scope="row">Product ID</th>
-                            <td>{{ product_info.id }}</td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Category</th>
-                            <td>{{ product_info.category_name }}</td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Description</th>
-                            <td>{{ product_info.description }}</td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Price</th>
-                            <td>${{product_info.price}}</td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Availability</th>
-                            <td>{{ 'Available' if product_info.quantity and product_info.quantity > 0 else 'Out of Stock' }}
-                            </td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Quantity</th>
-                            <td>{{ product_info.quantity or 0 }}</td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Average Review</th>
-                        <td>
-                            {% if product_info.review_count > 0 %}
-                                {% set avg = product_info.review_score / product_info.review_count %}
-                                {{ avg | round(1) }}
-                            {% endif %}
-                        </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <!-- Product Description -->
+                <div>
+                    {{ product_info.description }}
+                </div>
+            </div>
+            <!-- Main Seller Purchase Component-->
+            <div>
+
             </div>
         </div>
     </div>

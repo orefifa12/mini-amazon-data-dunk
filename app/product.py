@@ -2,6 +2,7 @@ from flask import render_template, request, jsonify, Blueprint, redirect, url_fo
 from flask_login import current_user
 from .models.product import Product
 from .models.product_feedback import ProductFeedback
+from .models.inventory import Inventory
 import math
 
 bp = Blueprint('product', __name__)
@@ -21,14 +22,15 @@ def get_highest_cost_k():
 def search():
     # Get search and trim
     search = request.args.get("search")
-    print(f"search: {search}")
-    # If search is blank, redirect to previous page or index
-    if (search == ""):
-        return redirect(request.referrer or url_for('index.index'))
     search = search.lstrip().rstrip()
 
     # Get category ID
     search_cid = request.args.get("categories")
+
+    # If search is blank and categories is all, redirect to previous page or index
+    # Users can search by category, but not by all
+    if (search == "" and search_cid in (None, "", "All")):
+        return redirect(request.referrer or url_for('index.index'))
 
     # Get filtering Option
     sort_option = request.args.get("sortby")
@@ -77,14 +79,26 @@ def search():
 # Gets product page based on selected product ID
 @bp.route('/product/<int:product_id>', methods=['GET'])
 def product_page(product_id):
+    # get product
     product = Product.get(product_id)
+
+    # get inventory
+    inventory = Inventory.get_inventory_for_product(product_id)
+    secondary_inventory = [i for i in inventory if i["sid"] != product.main_sid]
+
+    # get feedback
     all_feedback = ProductFeedback.get_all_by_pid(product_id) # get all feedback for the product
     user_feedback = None
+    
+    # get own feedback
     if current_user.is_authenticated:
         user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, product_id)
+    
     if product:
       return render_template('product/product_page.html',
                              product_info=product,
                              feedback_form=all_feedback,
-                             user_feedback=user_feedback)
+                             user_feedback=user_feedback,
+                             secondary_inventory=secondary_inventory
+                             )
     
