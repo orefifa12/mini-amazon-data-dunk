@@ -1,5 +1,5 @@
 from flask import current_app as app
-
+import math
 
 class Product:
     def __init__(
@@ -129,7 +129,7 @@ class Product:
         return Product._add_images(rows)
 
     @staticmethod
-    def search(search, search_cid='All', sortby='alphabetical'):
+    def search(search, search_cid='All', sortby='alphabetical', page=1):
         """
         Search by product name (case-insensitive).
         """
@@ -141,6 +141,7 @@ class Product:
 
         # determine the sort_option
         order_clause = ''
+
         match (sortby):
             case 'alphabetical':
                 order_clause = 'ORDER BY Products.name'
@@ -152,8 +153,15 @@ class Product:
                 order_clause = 'ORDER BY Inventory.price DESC'
             case 'avg-reviews':
                 order_clause = 'ORDER BY (review_score::float / NULLIF(review_count, 0)) DESC NULLS LAST'
+            case _:
+                order_clause = 'ORDER BY Products.name'
 
         formatted_search = f"%{search}%"
+
+        # Determine offset
+        offset = (page - 1) * 50
+        limit = 50
+
         rows = app.db.execute(
             f"""
             SELECT
@@ -174,9 +182,13 @@ class Product:
             WHERE (Products.name ILIKE :search OR Products.description ILIKE :search)
                 AND (:cid is NULL  OR Products.cid = :cid) 
             {order_clause}
+            LIMIT :limit OFFSET :offset
+
             """,
             search=formatted_search,
-            cid=search_cid
+            cid=search_cid,
+            limit=limit,
+            offset=offset
         )
         return Product._add_images(rows)
 
@@ -216,6 +228,29 @@ class Product:
             }
             for r in rows
         ]
+    
+    @staticmethod
+    def get_total_product_count(search, search_cid="All"):
+        # determine the category
+        if search_cid in (None, "", "All"):
+            search_cid = None
+        else:
+            search_cid = int(search_cid)
+        
+        formatted_search = f"%{search}%"
+
+        total = app.db.execute(
+            """
+            SELECT COUNT(*)
+            FROM Products
+            WHERE (Products.name ILIKE :search OR Products.description ILIKE :search)
+                AND (:cid is NULL  OR Products.cid = :cid)
+            """,
+            search=formatted_search,
+            cid=search_cid
+        )[0][0]
+
+        return total
 
     @staticmethod
     def create(
