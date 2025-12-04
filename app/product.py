@@ -2,6 +2,7 @@ from flask import render_template, request, jsonify, Blueprint, redirect, url_fo
 from flask_login import current_user
 from .models.product import Product
 from .models.product_feedback import ProductFeedback
+import math
 
 bp = Blueprint('product', __name__)
 
@@ -32,14 +33,45 @@ def search():
     # Get filtering Option
     sort_option = request.args.get("sortby")
 
-    products = Product.search(search, search_cid, sort_option)
+    # Get total page count
+    total_pages = math.ceil(Product.get_total_product_count(search, search_cid) / 50)
 
+    # Get and set proper page number
+    page = request.args.get("page", default=1, type=int)
+    og_page = page
+    if (page < 1): page = 1
+    elif (page > total_pages): page = max(1, total_pages)
+
+    products = Product.search(search, search_cid, sort_option, page)
+
+    # If page search is not valid, redirect to the correct start/end page
+    if og_page != page:
+        return redirect(url_for('product.search',
+                                search=search,
+                                categories=search_cid,
+                                sortby=sort_option,
+                                page=page
+                                ))
+
+    # No products page if there are no products:
+    if not products:
+        return render_template('product/no_product_page.html',
+                                products=products,
+                                search=search,
+                                search_cid=search_cid,
+                                sort_id=sort_option,
+                                page=page,
+                                total_pages=total_pages
+                               )
+        
     # Persistence of search, category, and sort is intended
     return render_template('product/product_search.html',
                            products=products,
                            search=search,
                            search_cid=search_cid,
                            sort_id=sort_option,
+                           page=page,
+                           total_pages=total_pages
                            )
 
 # Gets product page based on selected product ID
