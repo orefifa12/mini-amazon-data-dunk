@@ -149,7 +149,58 @@
     </div>
   </div>
   {% endfor %}
-
 </div>
 
+<!-- Display for pagination -->
+<div style="display: flex; flex-direction: row; justify-content: center;">
+  <button
+    style="box-shadow: rgba(0, 0, 0, 0.15) 1.95px 1.95px 2.6px; padding: 1rem; border-width: 0; border-top-left-radius: 1rem; border-bottom-left-radius: 1rem;"
+    {% if page <= 1 %}disabled{% endif %}
+    onmouseover="this.style.opacity='0.6'"
+    onmouseout="this.style.opacity='1'"
+    onclick="window.location='{{ url_for('product.search', search=search, categories=search_cid, sortby=sort_id, page=page - 1) }}'"
+  >
+    Prev
+  </button>
+
+  {% set start_page = page - 2 %}
+  {% set end_page = page + 2 %}
+
+  {% if start_page < 1 %}
+      {% set end_page = end_page + (1 - start_page) %}
+      {% set start_page = 1 %}
+  {% endif %}
+
+  {% if end_page > total_pages %}
+      {% set start_page = start_page - (end_page - total_pages) %}
+      {% set end_page = total_pages %}
+  {% endif %}
+
+  {% if start_page < 1 %}
+      {% set start_page = 1 %}
+  {% endif %}  
+  
+  {% for p in range(start_page, end_page + 1) %}
+    <button
+      style="box-shadow: rgba(0, 0, 0, 0.15) 1.95px 1.95px 2.6px; padding: 1rem; border-width: 0; {{ 'border-width: 1px; background-color:#ffc107; font-weight:bold;' if p == page else '' }}"
+      onmouseover="this.style.opacity='0.6'"
+      onmouseout="this.style.opacity='1'"
+      onclick="window.location='{{ url_for('product.search', search=search, categories=search_cid, sortby=sort_id, page=p) }}'"
+    >
+      {{ p }}
+    </button>
+  {% endfor %}
+
+  <button
+    style="box-shadow: rgba(0, 0, 0, 0.15) 1.95px 1.95px 2.6px; padding: 1rem; border-width: 0; border-top-right-radius: 1rem; border-bottom-right-radius: 1rem;"
+    {% if page >= total_pages %}disabled{% endif %}
+    onmouseover="this.style.opacity='0.6'"
+    onmouseout="this.style.opacity='1'"
+    onclick="window.location='{{ url_for('product.search', search=search, categories=search_cid, sortby=sort_id, page=page + 1) }}'"
+  >
+    Next
+  </button>
+</div>
+
+<br />
 {% endblock %}
