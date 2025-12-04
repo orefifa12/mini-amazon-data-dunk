@@ -226,3 +226,27 @@ class Inventory:
             pid=pid,
             q=quantity,
         )
+
+    @staticmethod
+    def get_inventory_for_product(product_id):
+        # case where product ID is null
+        if not product_id: return []
+
+        inventory = app.db.execute(
+            """
+            SELECT i.sid, i.quantity, i.price
+            FROM Inventory i
+            WHERE i.pid = :pid
+            """,
+            pid=product_id
+        )
+
+        # case with no matches
+        return [
+            {
+                "sid": row[0],
+                "quantity": row[1],
+                "price": row[2]
+            }
+            for row in inventory
+        ]
