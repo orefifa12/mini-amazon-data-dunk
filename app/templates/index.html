@@ -1,118 +1,15 @@
 {% extends "base.html" %}
 
 {% block content %}
-
-<br><br>
-
-<h2>Products for sale:</h2>
-<table class='table table-hover table-bordered container'>
-  <thead class="thead-dark">
-    <tr>
-      <th scope="col">Product ID</th>
-      <th scope="col">Product Name</th>
-      <th scope="col">Category</th>
-      <th scope="col">Price</th>
-      <th scope="col"></th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for product in avail_products%}
-    <tr>
-      <th scope="row">{{product.id}}</th>
-      <td>{{product.name}}</td>
-      <td>{{product.category_name}}</td>
-      <td>{{product.price}}</td>
-      <td>
-        <form action="{{ url_for('wishlist.wishlist_add', product_id=product.id) }}"
-              method="POST">
-          <input type="submit" value="Add to Wishlist"/>
-        </form>
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-<br><br>
-
-<!-- Added table for most expensive products -->
-<h2>Find Most Expensive Products</h2>
-<div style="padding: 2px 0px">
-  <form id="mostExpensiveProductsForm" method="get" action="{{ url_for('product.get_highest_cost_k')}}">
-    <input type="number" name="val" required placeholder="Number of outputs" min="0" />
-    <button type="submit">Search</button>
-  </form>
-</div>
-<table class='table table-hover table-bordered container'>
-  <thead class="thead-dark">
-    <tr>
-      <th scope="col">Purchase ID</th>
-      <th scope="col">Product Name</th>
-      <th scope="col">Category</th>
-      <th scope="col">Price</th>
-      <th scope="col">Availability</th>
-    </tr>
-  </thead>
-  <tbody id="mostExpensiveBody"></tbody>
-</table>
-<!-- JS to retrieve json file -->
-<script>
-  const highestCostForm = document.getElementById("mostExpensiveProductsForm");
-  const body = document.getElementById("mostExpensiveBody");
-  highestCostForm.addEventListener("submit", async (e) => {
-    e.preventDefault()
-    try {
-      const p = new URLSearchParams(new FormData(highestCostForm));
-      const URL = `${highestCostForm.action}?${p.toString()}`;
-      const res = await fetch(URL, { method: "GET" });
-      if (!res.ok) throw new Error(res.status);
-      const data = await res.json();
-      if (data.length > 0) {
-        body.innerHTML = data.map(product => {
-          return `
-            <tr>
-              <th scope="row">${product.id}</th>
-              <td>${product.name}</td>
-              <td>${product.category_name}</td>
-              <td>${product.price}</td>
-              <td>${product.available ? 'Yes' : 'No'}</td>
-            </tr>
-          `
-        }).join("");
-      };
-    } catch (e) {
-      console.error(e);
+<div style="display: flex; justify-content: center; align-items: center; height: 70vh;">
+  <div style="font-size: 3rem; text-align: center; animation: fadeIn 1.5s ease-in-out; font-weight: 600;">
+    Welcome to Data Dunkazon
+  </div>
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
-  });
-</script>
-
-<br><br>
-{% if current_user.is_authenticated %}
-<h2>Your recent purchases:</h2>
-<table class='table table-hover table-bordered container'>
-  <thead class="thead-dark">
-    <tr>
-      <th scope="col">Purchase ID</th>
-      <th scope="col">Product Name</th>
-      <th scope="col">Time Purchased</th>
-      <th scope="col">Shipping Status</th>
-      <th scope="col">Delivery Date</th>
-
-    </tr>
-  </thead>
-  <tbody>
-    {% for purchase in purchase_history%}
-    <tr>
-      <th scope="row">{{purchase.id}}</th>
-      <td>{{purchase.pid}}</td>
-      <td>{{purchase.time_purchased}}</td>
-      <td>{{purchase.shipping_status}}</td>
-      <td>{{purchase.delivery_date}}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p><a href="{{ url_for('users.login') }}">Log in</a> to see your purchase history!</p>
-{% endif %}
-
+  </style>
+</div>
 {% endblock %}
