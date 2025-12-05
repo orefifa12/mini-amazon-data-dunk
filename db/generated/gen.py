@@ -4,11 +4,11 @@ from faker import Faker
 from datetime import datetime, timedelta, UTC
 import random
 
-num_users = 100
+num_users = 1000
 num_products = 2000
 num_purchases = 2500
 num_categories = 15
-num_feedback = 10000
+num_feedback = 100000
 
 Faker.seed(0)
 fake = Faker()
@@ -29,24 +29,28 @@ def get_seller_ids():
     return seller_ids
 
 def gen_users():
+    fake.unique.clear()
     with open('Users.csv', 'w') as f:
         
         writer = get_csv_writer(f)
         numOfSellers = 0
         # Tester
         writer.writerow(["0", "icecream@tastes.good", "pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb", "Joey", "Shmoey", "123 Ice Cream Lane", "100", "true"])
+        
         print('Users...', end=' ', flush=True)
         for uid in range(num_users):
             if uid % 10 == 0:
                 print(f'{uid}', end=' ', flush=True)
-
+            
             profile = fake.profile()
 
-            email = profile['mail']
-
-            plain_password = f'pass{uid}'
-
-            password = generate_password_hash(plain_password)
+            # email = profile['mail']
+            email = fake.unique.email()
+            
+            # Toggle to actually generate password. Hard-set for testing purposes
+            # plain_password = f'pass{uid}'
+            # password = generate_password_hash(plain_password)
+            password = "pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb"
 
             name_components = profile['name'].split(' ')
 
@@ -187,7 +191,7 @@ def gen_inventory():
                     if is_seller:
                         seller_ids.append(uid)
                 for seller in seller_ids:
-                    randomized_inventory_size = random.randint(0, 20)
+                    randomized_inventory_size = random.randint(0, 60)
                     
                     for i in range(randomized_inventory_size):
                         randomized_pid = random.randint(0, num_products - 1)
