@@ -1,18 +1,20 @@
+
 {% extends "base.html" %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/product_search.css') }}">
 
 <br><br>
 
 <!-- Display for search value and sorting -->
-<div style="display: flex; flex-direction: row; justify-content: space-between;margin-left: 0.5rem; margin-right: 0.5rem; margin-bottom: 0.5rem;">
+<div class="top-container">
   <div style="font-size: 1.1rem;">Results for <strong>"{{ search }}"</strong>:</div>
 
   <!-- Sorting selection component -->
-   <form style="display: flex;  align-items: center;" id="sortby" method="get" action="{{ url_for('product.search' )}}">
+   <form class="selection-component" id="sortby" method="get" action="{{ url_for('product.search' )}}">
     <input type="hidden" name="search" value="{{ search }}">
     <input type="hidden" name="categories" value="{{ search_cid }}">
-    <select style="min-width: 200px;" name="sortby" id="sortby" onchange="this.form.submit()">
+    <select style="min-width: 200px; border-width: 1px; border-radius: 0.3rem;" name="sortby" id="sortby" onchange="this.form.submit()">
         <option value="" disabled>Sort By:</option>
         <!-- Alphabetical is current the default -->
         <option
@@ -55,22 +57,22 @@
 </div>
 
 <!-- Display for all results -->
-<div class="product-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100%, 1fr)); gap: 1rem; padding: 1rem;">
+<div class="product-grid">
 
   {% for product in products %}
-  <div class="product-card" style="border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; background: white;">
-    <div style="display: flex; flex-direction: row;">
+  <div class="product-card">
+    <div style="display: flex; flex-direction: column;">
       <!-- Product image -->
-      <div style="height: 200px; width: 200px; display: flex; flex-shrink: 0; align-items: center; justify-content: center; overflow: hidden;">
+      <div class="product-image-container">
         <img src="{{ url_for('static', filename='product-images/' ~ product.image_links[0]) }}"
-            style="width: 100%; height: auto; object-fit: contain; cursor: pointer;"
+            class="product-image"
             onclick="window.location='{{ url_for('product.product_page', product_id=product.id) }}'"
         >
       </div>
 
       <div style="flex-grow: 1;"> 
         <!-- Product name -->
-        <div style="margin-top: 0.5rem; font-weight: bold; font-size: 1rem;">
+        <div class="product-name">
           <a
             style="font-size: 18px; color: black;"
             href="{{ url_for('product.product_page', product_id=product.id) }}"
@@ -81,7 +83,7 @@
           </a>
         </div>
         <!-- Average rating -->
-        <div style="margin-top: 0.3rem; display: flex; flex-direction: row; gap: 0.25rem; font-size: 0.8rem;">
+        <div class="avg-rating-container">
           {% set avg = none %}
           {% if product.review_count and product.review_score is not none %}
               {% set avg = product.review_score / product.review_count %}
@@ -108,9 +110,9 @@
           </div>
         </div>
         <!-- Price -->
-        <div style="display: flex; flex-direction: row;">
-          <div style="margin-top: 0.9rem; font-weight: bold">$</div>
-          <div style="margin-top: 0.5rem; font-size: 1.75rem; font-weight: 600;">
+        <div class="price-container">
+          <div class="price-symbol">$</div>
+          <div class="price-value">
             {{ product.price }}
           </div>
         </div>
@@ -121,7 +123,7 @@
             {% if product.quantity > 0 %}
               <input type="hidden" name="inventory_id" value="{{ product.inventory_id }}">
               <button
-                style="background-color: #ffc107; border-width: 0; border-radius: 1rem; padding-bottom: 0.25rem; padding-top: 0.25rem; padding-left: 0.7rem; padding-right: 0.7rem; transition: opacity 0.2s; cursor: pointer;"
+                class="add-to-cart-btn"
                 onmouseover="this.style.opacity='0.8'"
                 onmouseout="this.style.opacity='1'"
               >
@@ -134,7 +136,7 @@
               {% endif %}
             {% else %}
               <button
-                style="border-width: 0; border-radius: 1rem; padding-bottom: 0.25rem; padding-top: 0.25rem; padding-left: 0.7rem; padding-right: 0.7rem; transition: opacity 0.2s; cursor: pointer;"
+                class="out-of-stock-btn"
                 type="button"
                 onmouseover="this.style.opacity='0.6'"
                 onmouseout="this.style.opacity='1'"
