@@ -200,13 +200,26 @@ def create_product():
             # Get category
             cid = int(request.form.get('cid'))
             
+            # Get Tags
+            tags = request.form.get('tags', '')
+            formatted_tags = [tag.strip() for tag in tags.split(',') if tag.strip()]
+            for t in tags:
+                if "," in t:
+                    flash("Tags cannot contain commas.", "danger")
+                    return redirect(request.url)
+                if len(t) > 30:
+                    flash("Tags cannot be more than 30 characters")
+                    return redirect(request.url)
+
+            
             product = Product.create(
                 name=name,
                 description=description,
                 price=price,
                 main_sid=current_user.id,
                 image_urls=images,
-                cid=cid
+                cid=cid,
+                tags=formatted_tags
             )
             
             flash(f'Product "{product.name}" created successfully!', 'success')
