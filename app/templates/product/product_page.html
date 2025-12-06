@@ -78,8 +78,8 @@
                         {% for i in range(empty_stars) %}
                             <span style="color: #e4e5e9;">★</span>
                         {% endfor %}
-                        {% endif %}
                         ({{ product_info.review_count }})
+                        {% endif %}
                     </div>
                 </div>
                 <hr />
@@ -172,26 +172,26 @@
                 <tbody>
                     {% if secondary_inventory %}
                         {% for inventory in secondary_inventory %}
-                        <tr>
-                            <td>
-                                {{ inventory.firstname }} {{ inventory.lastname }}
-                            </td>
-                            <td class="fw-bold">${{ inventory.price }}</td>
-                            <td>{{ inventory.quantity }}</td>
-                            <td>
-                                <form action="{{ url_for('carts.add_to_cart') }}" method="POST" class="d-flex">
-                                    <input name="quantity" type="number" min="1" max="{{ inventory.quantity }}" value="1" style="width: 75px;"/>
-                                    <input type="hidden" name="inventory_id" value="{{ inventory.id}}">
-                                    <input type="submit" class="add-button" value="&#43;" />
-                                </form>
-                            </td>
-                        </tr>
+                            <tr>
+                                <td>
+                                    {{ inventory.firstname }} {{ inventory.lastname }}
+                                </td>
+                                <td class="fw-bold">${{ inventory.price }}</td>
+                                <td>{{ inventory.quantity }}</td>
+                                <td>
+                                    <form action="{{ url_for('carts.add_to_cart') }}" method="POST" class="d-flex">
+                                        <input name="quantity" type="number" min="1" max="{{ inventory.quantity }}" value="1" style="width: 75px;"/>
+                                        <input type="hidden" name="inventory_id" value="{{ inventory.id}}">
+                                        <input type="submit" class="add-button" value="&#43;" />
+                                    </form>
+                                </td>
+                            </tr>
                         {% endfor %}
                     {% else %}
                         <tr>
                             <td colspan="4" class="no-sellers-text">
                                 There are no other sellers for this product.
-                                {% if current_user.is_authenticated and current_user.is_seller %}
+                                {% if current_user.is_authenticated and current_user.is_seller and current_user.id|int != product_info.main_sid|int %}
                                     Since you are a seller, you can click
                                     <a href="{{ url_for('sellers.seller_inventory') }}">here</a>
                                     to sell it!
@@ -211,7 +211,8 @@
     </div>
     {% endif %}
 
-    <br />
+    <hr style="margin-right: 2rem; margin-left: 2rem">
+    <br>
 
     <!-- All Reviews Section -->
     <div class="review-container">
@@ -347,7 +348,7 @@
         fetch(`?feedback_page=${currentFeedbackPage}&ajax=feedback`)
             .then(r => r.json())
             .then(data => {
-                let tbody = document.querySelector("#reviews tbody");
+                let tbody = document.querySelector("#reviews");
 
                 data.feedback_rows.forEach(fb => {
                     const row = document.createElement("div");

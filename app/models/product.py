@@ -1,5 +1,7 @@
 from flask import current_app as app
 import math
+from werkzeug.utils import secure_filename
+import os
 
 class Product:
     def __init__(
@@ -260,71 +262,75 @@ class Product:
         return total
 
     @staticmethod
-    def create(
-        name,
-        description,
-        price,
-        image_urls=None,
-        quantity=0,
-        cid=None,
-        main_sid=None,
-    ):
-        """
-        Create a new product entry.
-        """
-        if not name or not name.strip():
+    def create(name, description, price, image_urls=None, quantity=0, cid=None, main_sid=None):
+
+        if not name.strip():
             raise ValueError("Product name is required")
-        if description is None or not description.strip():
+        if not description.strip():
             raise ValueError("Product description is required")
         if cid is None:
             raise ValueError("Category is required")
-        if len(image_urls) > 5:
-            raise ValueError("Product can ony have up to 5 photos") 
         if main_sid is None:
             raise ValueError("Seller is required")
-        if price is None or float(price) < 0:
+        if float(price) < 0:
             raise ValueError("Price must be >= 0")
-        if quantity is None or quantity < 0:
-            raise ValueError("Quanaity must be >= 0")
+        if quantity < 0:
+            raise ValueError("Quantity must be >= 0")
+        if len(image_urls) < 1:
+            raise ValueError("Must have at least 1 image")
+        if len(image_urls) > 4:
+            raise ValueError("Must have less than 4 images")
 
-        try:
-            rows = app.db.execute(
-                """
-                INSERT INTO Products
-                    (name, description, cid, main_sid)
-                VALUES
-                    (:name, :description, :cid, :main_sid)
-                RETURNING id
-                """,
-                name=name.strip(),
-                description=description.strip() if description else None,
-                cid=int(cid),
-                main_sid=main_sid,
-            )
-            new_id = rows[0][0]
+        # 1. Insert product
+        row = app.db.execute(
+            """
+            INSERT INTO Products (name, description, cid, main_sid)
+            VALUES (:name, :description, :cid, :main_sid)
+            RETURNING id
+            """,
+            name=name.strip(),
+            description=description.strip(),
+            cid=int(cid),
+            main_sid=main_sid
+        )
+        new_id = row[0][0]
 
-            inventory = app.db.execute(
+        # 2. Save uploaded images to filesystem + DB
+        UPLOAD_FOLDER = os.path.join(app.root_path, "static", "product-images")
+        saved_filenames = []
+
+        for img in image_urls:
+            if img and img.filename:
+                fname = secure_filename(img.filename)
+                path = os.path.join(UPLOAD_FOLDER, fname)
+                img.save(path)
+                saved_filenames.append(fname)
+
+        for i, fname in enumerate(saved_filenames):
+            app.db.execute(
                 """
-                INSERT INTO Inventory
-                    (sid, pid, quantity, price)
-                VALUES
-                    (:sid, :pid, :quantity, :price)
+                INSERT INTO ProductImages (pid, image_link, order_index)
+                VALUES (:pid, :link, :i)
                 """,
-                sid=main_sid,
                 pid=new_id,
-                quantity=int(quantity),
-                price=float(price)
+                link=fname,
+                i=i
             )
 
-            # TODO: logic to add images when creating
-            # Need to add on seller's page first
+        # 3. Insert initial inventory
+        app.db.execute(
+            """
+            INSERT INTO Inventory (sid, pid, quantity, price)
+            VALUES (:sid, :pid, :quantity, :price)
+            """,
+            sid=main_sid,
+            pid=new_id,
+            quantity=int(quantity),
+            price=float(price)
+        )
 
-            return Product.get(new_id)
-        except Exception as e:
-            if "unique" in str(e).lower() or "duplicate" in str(e).lower():
-                raise ValueError(f"Product with name '{name}' already exists")
-            raise
-
+        return Product.get(new_id)
+    
     @staticmethod
     def update(
         product_id,

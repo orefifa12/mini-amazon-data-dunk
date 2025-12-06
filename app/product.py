@@ -1,16 +1,34 @@
-from flask import render_template, request, jsonify, Blueprint, redirect, url_for
-from flask_login import current_user
+from flask import render_template, request, jsonify, flash, Blueprint, redirect, url_for
+from flask_login import current_user, login_required
 from .models.product import Product
 from .models.product_feedback import ProductFeedback
 from .models.inventory import Inventory
 import math
 from .models.user import User
+from functools import wraps
 
 bp = Blueprint('product', __name__)
 
-# Gets highest cost items based on input value
+def _seller_required(f):
+    """
+    Decorator to ensure user is logged in AND is a seller.
+    Prevents unauthorized access to seller-only routes.
+    """
+    @wraps(f)
+    @login_required
+    def decorated_function(*args, **kwargs):
+        if not current_user.is_seller:
+            flash('You must be a seller to access this page.', 'danger')
+            return redirect(url_for('index.index'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+
 @bp.route('/get_highest_cost_k', methods=['GET'])
 def get_highest_cost_k():
+    """
+    Gets highest cost item based on input value
+    """
     # get highestCostProducts based on input
     inputtedVal = request.args.get("val", type=int)
     highestCostProducts = Product.get_highest_k(inputtedVal)
@@ -92,7 +110,7 @@ def product_page(product_id):
 
     # get inventory and paginate
     inventory = Inventory.get_inventory_for_product(product_id)
-    secondary_inventory = [i for i in inventory if i["sid"] != product.main_sid]
+    secondary_inventory = [i for i in inventory if i["sid"] != product.main_sid and i["quantity"] > 0]
     
     # each page is 5
     inventory_page = request.args.get("inventory_page", default = 1, type=int)
@@ -113,13 +131,27 @@ def product_page(product_id):
 
     feedback_page = request.args.get("feedback_page", default = 1, type=int)
     feedback_start_idx = (feedback_page - 1) * 10
-    feedback_end_idx = inventory_start_idx + 10
+    feedback_end_idx = feedback_start_idx + 10
 
     concat_feedback = all_feedback[feedback_start_idx:feedback_end_idx]
     is_more_feedback = feedback_end_idx < len(all_feedback)
+
     if request.args.get("ajax") == "feedback":
         return jsonify({
-            "feedback_rows": concat_feedback,
+            "feedback_rows": [
+                {
+                    "id": row[0],
+                    "uid": row[1],
+                    "pid": row[2],
+                    "rating": row[3],
+                    "review_text": row[4],
+                    "time_submitted": row[5].isoformat(),
+                    "product_name": row[6],
+                    "firstname": row[7],
+                    "lastname": row[8]
+                }
+                for row in concat_feedback
+            ],
             "is_more_feedback": is_more_feedback
         })
 
@@ -127,7 +159,7 @@ def product_page(product_id):
     user_feedback = None
     if current_user.is_authenticated:
         user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, product_id)
-    
+
     if product:
       return render_template('product/product_page.html',
                              product_info=product,
@@ -140,4 +172,93 @@ def product_page(product_id):
                              is_more_feedback=is_more_feedback,
                              feedback_page=feedback_page
                              )
-    
+
+@bp.route('/products/create', methods=['GET', 'POST'])
+@_seller_required
+def create_product():
+    """
+    Allow sellers to create new products.
+    Validates name uniqueness and required fields.
+    """
+    categories = Product.list_categories()
+    if request.method == 'POST':
+        try:
+            # Get product name
+            name = request.form.get('name', '').strip()
+
+            # Get product description
+            description = request.form.get('description').strip()
+
+            # Get seller's price
+            price = float(request.form.get('price', '0'))
+
+            # Get extra images
+            images = request.files.getlist('images')
+            for image in images:
+                print(f"imagename: {image.filename}")
+
+            # Get category
+            cid = int(request.form.get('cid'))
+            
+            product = Product.create(
+                name=name,
+                description=description,
+                price=price,
+                main_sid=current_user.id,
+                image_urls=images,
+                cid=cid
+            )
+            
+            flash(f'Product "{product.name}" created successfully!', 'success')
+            return redirect(url_for('sellers.seller_inventory'))
+        except ValueError as e:
+            flash(str(e), 'danger')
+        except Exception as e:
+            flash(f'Error creating product: {str(e)}', 'danger')
+        
+    return render_template('create_product.html', categories=categories)
+
+@bp.route('/products/<int:product_id>/edit', methods=['GET', 'POST'])
+@_seller_required
+def edit_product(product_id):
+    """
+    Edit an existing product (creator-only).
+    """
+    product = Product.get(product_id)
+    if not product:
+        flash('Product not found', 'danger')
+        return redirect(url_for('sellers.seller_inventory'))
+    if (getattr(product, 'main_sid', None)) != current_user.id:
+        flash('Only the creator can edit this product.', 'danger')
+        return redirect(url_for('sellers.seller_inventory'))
+
+    categories = Product.list_categories()
+
+    if request.method == 'POST':
+        try:
+            name = request.form.get('name', '').strip()
+            # Description/images intentionally ignored per updated requirements
+            description = None
+            price_raw = request.form.get('price', '').strip()
+            extra_images = []
+            cid = int(request.form.get('cid'))
+            available = request.form.get('available') == 'on'
+
+            Product.update(
+                product_id,
+                current_user.id,
+                name=name,
+                description=description,
+                image_urls=extra_images,
+                cid=cid
+            )
+            flash('Product updated successfully.', 'success')
+            return redirect(url_for('sellers.seller_inventory'))
+        except ValueError as e:
+            flash(str(e), 'danger')
+        except PermissionError as e:
+            flash(str(e), 'danger')
+        except Exception as e:
+            flash(f'Error updating product: {str(e)}', 'danger')
+
+    return render_template('edit_product.html', product=product, categories=categories)
