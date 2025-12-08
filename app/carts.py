@@ -81,3 +81,28 @@ def add_to_cart():
         return jsonify({'success': True, 'message': 'Item added to cart successfully'}), 200
     else:
         return jsonify({'success': False, 'error': 'Failed to add item. Check inventory availability.'}), 400
+
+@bp.route('/orders', methods=['GET'])
+def buyer_orders():
+    """
+    Display buyer's order history.
+    Shows all orders placed by the current user.
+    """
+    if not current_user.is_authenticated:
+        return redirect(url_for('users.login'))
+    
+    from .models.order import Order
+    
+    uid = current_user.id
+    q = request.args.get('q', '').strip()
+    page = max(1, int(request.args.get('page', 1)))
+    page_size = 20
+    
+    # TODO: Add Order.buyer_order_summaries() method
+    # For now, using placeholder - will use: Order.buyer_order_summaries(uid, q=q, limit=page_size, offset=(page-1)*page_size)
+    summaries = []
+    
+    return render_template('buyer_orders.html', 
+                         summaries=summaries, 
+                         q=q, 
+                         page=page)
