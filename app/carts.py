@@ -1,7 +1,5 @@
-from flask import Blueprint, render_template, request, redirect, url_for, jsonify, flash, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, jsonify
 from .models.carts import Carts
-from .models.user import User
-from .models.order import Order
 from flask_login import login_required, current_user
 
 bp = Blueprint('carts', __name__)
@@ -44,33 +42,46 @@ def update_quantity(inventory_id):
 
 @bp.route('/cart/add', methods=['POST'])
 def add_to_cart():
-    """AJAX endpoint for adding items to a cart."""
+    """
+    API endpoint to add items to cart.
+    Accepts JSON or form data with 'inventory_id' and optional 'quantity' (defaults to 1).
+    Returns JSON response.
+    """
     if not current_user.is_authenticated:
-        return jsonify({"success": False, "error": "login_required"}), 401
-
+        return jsonify({'success': False, 'error': 'Authentication required'}), 401
+    
     uid = current_user.id
-
-    # Support JSON requests only for AJAX
-    data = request.get_json()
-    if not data:
-        return jsonify({"success": False, "error": "invalid_request"}), 400
-
-    inventory_id = data.get("inventory_id")
-    quantity = data.get("quantity", 1)
-
+    
+    # Get data from JSON or form
+    if request.is_json:
+        data = request.get_json()
+        inventory_id = data.get('inventory_id')
+        quantity = data.get('quantity', 1)
+    else:
+        inventory_id = request.form.get('inventory_id')
+        quantity = request.form.get('quantity', 1)
+    
+    # Validate inputs
+    if not inventory_id:
+        return jsonify({'success': False, 'error': 'inventory_id is required'}), 400
+    
     try:
         inventory_id = int(inventory_id)
         quantity = int(quantity)
-    except:
-        return jsonify({"success": False, "error": "invalid_input"}), 400
+    except (ValueError, TypeError):
+        return jsonify({'success': False, 'error': 'inventory_id and quantity must be integers'}), 400
     
     if quantity <= 0:
-        return jsonify({"success": False, "error": "bad_quantity"}), 400
-
-    success = Carts.add_to_cart(uid, inventory_id, quantity)
-
-    return jsonify({"success": success})
+        return jsonify({'success': False, 'error': 'quantity must be greater than 0'}), 400
     
+    # Add to cart
+    success = Carts.add_to_cart(uid, inventory_id, quantity)
+    
+    if success:
+        return jsonify({'success': True, 'message': 'Item added to cart successfully'}), 200
+    else:
+        return jsonify({'success': False, 'error': 'Failed to add item. Check inventory availability.'}), 400
+
 @bp.route('/orders', methods=['GET'])
 def buyer_orders():
     """
@@ -79,37 +90,19 @@ def buyer_orders():
     """
     if not current_user.is_authenticated:
         return redirect(url_for('users.login'))
-
+    
+    from .models.order import Order
+    
     uid = current_user.id
     q = request.args.get('q', '').strip()
     page = max(1, int(request.args.get('page', 1)))
     page_size = 20
-
-    summaries = Order.buyer_order_summaries(
-        uid,
-        q=q,
-        limit=page_size,
-        offset=(page - 1) * page_size
-    )
-
-    return render_template('buyer_orders.html',
-                           summaries=summaries,
-                           q=q,
-                           page=page)
-
-@bp.route('/cart/checkout', methods=['POST'])
-def checkout():
-    '''
-    Checks-out the cart.
-    '''
-    if not current_user.is_authenticated:
-        return redirect(url_for('users.login'))
-
-    order_id, error = Carts.create_order(current_user.id)
-
-    if error:
-        flash(error, 'danger')
-        return redirect(url_for('carts.get_cart'))
-
-    flash(f"Order #{order_id} placed successfully!", "success")
-    return redirect(url_for('carts.buyer_orders'))
+    
+    # TODO: Add Order.buyer_order_summaries() method
+    # For now, using placeholder - will use: Order.buyer_order_summaries(uid, q=q, limit=page_size, offset=(page-1)*page_size)
+    summaries = []
+    
+    return render_template('buyer_orders.html', 
+                         summaries=summaries, 
+                         q=q, 
+                         page=page)

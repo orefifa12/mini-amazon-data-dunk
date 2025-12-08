@@ -5,7 +5,7 @@
   <title>Mini Amazon</title>
   <script src="//code.jquery.com/jquery-1.11.1.min.js"></script>
   <link href="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js"></script>
+  <script src="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/example.css') }}">
   <style>
     body {
@@ -20,7 +20,7 @@
     .sidenav {
       height: 100%;
       background-color: #000;
-      overflow: visible;
+      overflow-x: hidden;
       padding-top: 20px;
     }
 
@@ -42,181 +42,50 @@
       background-color: #000 !important;
       color: #fff;
     }
-
-    .dropdown-menu {
-      position: absolute;
-      top: 100% !important;
-      right: 0 !important;
-      left: auto !important;
-      transform: none !important;
-      z-index: 9999;
-    }
-
-    #categoriesDropdownMenu,
-    #productSearch input[type="search"],
-    #productSearch input[type="submit"] {
-      height: 2.5rem;
-    }
-
-    select {
-      width: auto;
-      max-width: 8rem;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-      border-width: 0;
-    }
-
-    .dropdown:hover .dropdown-menu {
-      display: block !important;
-    }
-
-    .dropdown-menu .dropdown-item {
-      padding: 0.5rem 1rem;
-      cursor: pointer;
-    }
-
-    .dropdown-menu .dropdown-item:hover {
-      background-color: #f0f0f0;
-    }
   </style>
 </head>
 
 <body>
-  <!-- Navbar component -->
-  <div class="sidenav" style="padding-left: 1rem; padding-right: 1rem; padding-bottom: 0.001rem; color: aliceblue;">
+  <div class="sidenav" style="padding-left: 1rem; padding-right: 1rem;">
     {% block msg %}
-    <div name="upperbar" style="display: flex; flex-direction: row; justify-content: space-between; margin-bottom: 1rem;">
-      <div style=" display: flex; flex-direction: row;">
-        <div
-          style="color:aliceblue; font-weight: 600; font-size: 1.5rem; margin-right: 2rem; cursor: pointer;"
-          onmouseover="this.style.opacity='0.9'"
-          onmouseout="this.style.opacity='1'"
-          onclick="window.location='{{ url_for('index.index') }}'"
-        >
-          Data Dunkazon
-        </div>
-    
-        <!-- Search component with categories -->
-        <form style="display: flex; flex-direction: row; margin: 0;" id="productSearch" method="get" action="{{ url_for('product.search')}}">
-          <input type="hidden" name="sortby" value="{{ sort_id }}">
-
-          <select
-            style="height: 2.5rem; border-top-left-radius: 0.25rem; border-bottom-left-radius: 0.25rem; padding-left: 0.25rem; cursor: pointer; border-inline-end-width: 1px;"
-            name="categories"
-            id="categories"
-            onmouseover="this.style.opacity='0.9'"
-            onmouseout="this.style.opacity='1'"
-          >
-            <!-- Default "all" option -->
-            <option
-              style="padding: 0.5rem"
-              class="dropdown-item"
-              value="All"
-              {% if search_cid == "All" or not search_cid%}selected{% endif %}
-            >
-              All
-            </option>
-    
-            <!-- All other options -->
-            {% for id, name in categories %}
-              <option
-                style="padding: 0.5rem"
-                class="dropdown-item"
-                value="{{ id }}"
-                {% if search_cid and search_cid|string == id|string %}selected{% endif %}
-              >
-                {{ name }}
-              </option>
-            {% endfor %}
-          </select>
-
-          <!-- Search -->
-          <input
-            style="width: 30rem; height: 2.5rem; background-color: white; border-width: 0; padding-left: 1rem;"
-            type="search"
-            name="search"
-            placeholder="Search Data Dunkazon" 
-            value="{{search if search is defined else ''}}"
-          />
-          
-          <!-- Search Button -->
-          <input
-            style="cursor: pointer; height: 2.5rem; width: 3rem; border-top-right-radius: 0.25rem; border-bottom-right-radius: 0.25rem; border-width: 0;;"
-            onmouseover="this.style.opacity='0.9'"
-            onmouseout="this.style.opacity='1'"
-            type="submit"
-            value="&#128269;"
-          />
-        </form>
-      </div>
-      <div class="dropdown" style="position: relative; display: inline-block;">
-        {% if current_user.is_authenticated %}
-          <span class="dropdown-toggle" style="cursor: pointer; color: white;" id="userMenu">
-            Hello {{ current_user.firstname }}
-          </span>
-
-          <div class="dropdown-menu" style="display: none; position: absolute; background-color: white; color: black; min-width: 200px; border-radius: 4px; padding: 0.5rem 0; right: 0; left: auto;">
-            <h6 class="dropdown-header">Account</h6>
-            <a class="dropdown-item" href="{{ url_for('users.account') }}">My Account</a>
-            <a class="dropdown-item" href="{{ url_for('carts.get_cart') }}">My Cart</a>
-            <a class="dropdown-item" href="{{ url_for('wishlist.wishlist') }}">My Wishlist</a>
-            <a class="dropdown-item" href="{{ url_for('product_feedback.my_feedback') }}">My Reviews</a>
-
-            <div class="dropdown-divider"></div>
-
-            <h6 class="dropdown-header">Orders</h6>
-            <a class="dropdown-item" href="{{ url_for('carts.buyer_orders') }}">My Orders (Buyer)</a>
-            {% if current_user.is_seller %}
-              <a class="dropdown-item" href="{{ url_for('sellers.seller_inventory') }}">My Inventory</a>
-              <a class="dropdown-item" href="{{ url_for('sellers.seller_orders') }}">My Orders (Seller)</a>
-            {% endif %}
-
-            <div class="dropdown-divider"></div>
-
-            <h6 class="dropdown-header">Feedback</h6>
-            <a class="dropdown-item" href="{{ url_for('product_feedback.all_reviews_search') }}">Feedback Search</a>
-
-            {% if not current_user.is_seller %}
-              <div class="dropdown-divider"></div>
-              <a class="dropdown-item" href="{{ url_for('users.become_seller') }}">Become a Seller</a>
-            {% endif %}
-
-            <div class="dropdown-divider"></div>
-            <a class="dropdown-item" href="{{ url_for('users.logout') }}">Log Out</a>
-          </div>
-
-        {% else %}
-          <a href="{{ url_for('users.login') }}" type="button" class="btn btn-light">Log in</a>
+    <h1 style="color:aliceblue">Data Dunkazon</h1>
+    <form id="productSearch" method="get" action="{{ url_for('product.search')}}">
+      <input type="search" name="search" placeholder="Search For Product"
+        value="{{search if search is defined else ''}}" />
+      <input type="submit" value="Search" />
+    </form>
+    <div style="color: aliceblue; text-align: right; margin-bottom: 25px">
+      {% if current_user.is_authenticated %}
+      Hello {{current_user.firstname}}! <a href="{{ url_for('users.logout') }}" type="button" class="btn btn-light">Log
+        out</a>
+      {% else %}
+      <a href="{{ url_for('users.login') }}" type="button" class="btn btn-light">Log in</a>
+      {% endif %}
+      <br><br>
+      <div style="margin: 10px 0;">
+        <a href="{{ url_for('index.index') }}" type="button" class="btn btn-warning">Home</a>
+        {% if current_user.is_authenticated and current_user.is_seller %}
+          <a href="{{ url_for('sellers.seller_inventory') }}" type="button" class="btn btn-warning">My Inventory</a>
+          <a href="{{ url_for('sellers.seller_orders') }}" type="button" class="btn btn-warning">My Orders (Seller)</a>
+          <a href="{{ url_for('carts.buyer_orders') }}" type="button" class="btn btn-warning">My Orders (Buyer)</a>
         {% endif %}
+        <a href="{{ url_for('product_feedback.all_reviews_search') }}" type="button" class="btn btn-warning">Feedback Search</a>
+        <a href="{{ url_for('users.account') }}" type="button" class="btn btn-warning">My Account</a>
+        <a href="{{ url_for('carts.get_cart') }}" type="button" class="btn btn-warning">My Cart</a>
+        <a href="{{ url_for('wishlist.wishlist') }}" type="button" class="btn btn-warning">My Wishlist</a>
+        <a href="{{ url_for('product_feedback.my_feedback') }}" type="button" class="btn btn-warning">My Reviews</a>
       </div>
+      {% if current_user.is_authenticated and (not current_user.is_seller) %}
+        <form method="post" action="{{ url_for('users.become_seller') }}">
+          <button type="submit" class="btn btn-sm btn-outline-info">Become a Seller</button>
+        </form>
+      {% endif %}
     </div>
-
     {% endblock %}
   </div>
-
-  <!-- Global Flash Messages -->
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      <div class="container-fluid" style="padding: 0 10px;">
-        {% for category, message in messages %}
-          <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
-            {{ message }}
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-              <span aria-hidden="true">&times;</span>
-            </button>
-          </div>
-        {% endfor %}
-      </div>
-    {% endif %}
-  {% endwith %}
-
   <div class="main">
     {% block content %}{% endblock %}
   </div>
-
-  <!-- Bootstrap JavaScript -->
-  <script src="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script>
 </body>
 
 </html>
