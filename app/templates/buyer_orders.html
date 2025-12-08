@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block content %}
+<br>
+<div class="container-fluid">
+  <h2>Your Orders</h2>
+  <p class="text-muted">View your order history and track order status.</p>
+  
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <form method="get" class="form-inline mb-3" action="{{ url_for('carts.buyer_orders') }}">
+    <div class="form-group mb-2">
+      <label for="q" class="sr-only">Search</label>
+      <input type="text" class="form-control" id="q" name="q" 
+             placeholder="Search by order ID, product name, or status" 
+             value="{{ q or '' }}" style="width: 400px;">
+    </div>
+    <button type="submit" class="btn btn-primary mb-2 ml-2">Search</button>
+    {% if q %}
+      <a href="{{ url_for('carts.buyer_orders') }}" class="btn btn-secondary mb-2 ml-2">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if summaries %}
+    {% for s in summaries %}
+      <div class="card mb-3 shadow-sm">
+        <div class="card-header {% if s.order_status == 'fulfilled' %}bg-success text-white{% elif s.order_status == 'partial' %}bg-warning{% else %}bg-light{% endif %}">
+          <div class="row">
+            <div class="col-md-8">
+              <h5 class="mb-0">
+                <strong>Order #{{ s.order_id }}</strong>
+                <span class="badge badge-{% if s.order_status == 'fulfilled' %}success{% elif s.order_status == 'partial' %}warning{% else %}secondary{% endif %} ml-2">
+                  {{ s.order_status|upper }}
+                </span>
+              </h5>
+              <small>Placed: {{ s.created_at.strftime('%Y-%m-%d %H:%M') if s.created_at else 'N/A' }}</small>
+            </div>
+            <div class="col-md-4 text-right">
+              <strong>Total Items:</strong> {{ s.item_count }}<br>
+              <strong>Order Total:</strong> ${{ '%.2f'|format(s.total_amount or 0) }}
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <h6><i class="fa fa-user"></i> Shipping Information</h6>
+              <p class="mb-1"><strong>Name:</strong> {{ s.ship_name or 'N/A' }}</p>
+            </div>
+            <div class="col-md-6">
+              <h6><i class="fa fa-map-marker"></i> Shipping Address</h6>
+              <p class="mb-1">
+                {{ s.ship_addr1 or 'N/A' }}<br>
+                {% if s.ship_addr2 %}{{ s.ship_addr2 }}<br>{% endif %}
+                {{ s.ship_city or '' }}, {{ s.ship_state or '' }} {{ s.ship_postal or '' }}<br>
+                {{ s.ship_country or '' }}
+              </p>
+            </div>
+          </div>
+
+          <h6>Order Items</h6>
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered">
+              <thead class="thead-light">
+                <tr>
+                  <th>Line</th>
+                  <th>Product</th>
+                  <th>Seller</th>
+                  <th>Qty</th>
+                  <th>Unit Price</th>
+                  <th>Subtotal</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ln in s.lines %}
+                  <tr>
+                    <td>{{ ln.line_no }}</td>
+                    <td>
+                      <strong>{{ ln.product_name }}</strong>
+                      <small class="text-muted">(ID: {{ ln.product_id }})</small>
+                    </td>
+                    <td>{{ ln.seller_name or 'N/A' }}</td>
+                    <td>{{ ln.quantity }}</td>
+                    <td>${{ '%.2f'|format(ln.unit_price) }}</td>
+                    <td>${{ '%.2f'|format(ln.quantity * ln.unit_price) }}</td>
+                    <td>
+                      {% if ln.status == 'fulfilled' %}
+                        <span class="badge badge-success">Fulfilled</span>
+                        {% if ln.fulfilled_at %}
+                          <br><small class="text-muted">{{ ln.fulfilled_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                        {% endif %}
+                      {% elif ln.status == 'canceled' %}
+                        <span class="badge badge-danger">Cancelled</span>
+                      {% else %}
+                        <span class="badge badge-secondary">Pending</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="alert alert-info" role="alert">
+      <strong>No orders found.</strong> 
+      {% if q %}
+        Try a different search term or <a href="{{ url_for('carts.buyer_orders') }}">view all orders</a>.
+      {% else %}
+        You haven't placed any orders yet.
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
