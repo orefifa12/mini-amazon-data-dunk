@@ -5,6 +5,19 @@
 <br>
 <h2>My Cart</h2>
 
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
 {% if current_user.is_authenticated %}
     {% if cartInfo is not none %}
         {% if cartInfo %}
@@ -47,7 +60,9 @@
             </tfoot>
             </table>
             <div style="text-align: right; margin-top: 20px;">
-                <button type="button" class="btn btn-primary" style="padding: 10px 30px; font-size: 16px;">Checkout</button>
+                <form action="{{ url_for('carts.checkout') }}" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-primary" style="padding: 10px 30px; font-size: 16px;">Checkout</button>
+                </form>
             </div>
         {% else %}
             <p style="margin-top: 15px;">No items in cart.</p>
