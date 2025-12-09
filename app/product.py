@@ -1,4 +1,4 @@
-from flask import render_template, request, jsonify, flash, Blueprint, redirect, url_for
+from flask import render_template, request, jsonify, flash, Blueprint, redirect
 from flask_login import current_user, login_required
 from .models.product import Product
 from .models.product_feedback import ProductFeedback
@@ -6,6 +6,7 @@ from .models.inventory import Inventory
 import math
 from .models.user import User
 from functools import wraps
+from flask import current_app as app
 
 bp = Blueprint('product', __name__)
 
@@ -51,19 +52,42 @@ def search():
     if (search == "" and search_cid in (None, "", "All")):
         return redirect(request.referrer or url_for('index.index'))
 
-    # Get filtering Option
+    # Get sorting Option
     sort_option = request.args.get("sortby")
 
+    # Get filterings 
+    raw = request.args
+    filters = {}
+    for key in raw:
+        if key.startswith("filters["):
+            fname = key[8:-1]               # e.g. "tags"
+            val = raw.get(key)
+
+            # Normalize empty values
+            if val is None or val == "":
+                filters[fname] = None
+                continue
+
+            # SPECIAL CASE: TAGS → must be a LIST, not a string
+            if fname == "tags":
+                filters[fname] = val.split(",")   # convert "a,b,c" → ["a","b","c"]
+            else:
+                filters[fname] = val
+
     # Get total page count
-    total_pages = math.ceil(Product.get_total_product_count(search, search_cid) / 50)
+    total_count = Product.get_total_product_count(search, search_cid, filters)
+    total_pages = math.ceil(total_count / 50)
 
     # Get and set proper page number
     page = request.args.get("page", default=1, type=int)
     og_page = page
     if (page < 1): page = 1
     elif (page > total_pages): page = max(1, total_pages)
-
-    products = Product.search(search, search_cid, sort_option, page)
+    
+    products = Product.search(search, search_cid, sort_option, page, filters)
+    
+    # To differentiate pages with no products at all vs. no products after filtering
+    any_products_at_all = Product.search(search, search_cid)
 
     # If page search is not valid, redirect to the correct start/end page
     if og_page != page:
@@ -71,18 +95,22 @@ def search():
                                 search=search,
                                 categories=search_cid,
                                 sortby=sort_option,
-                                page=page
+                                page=page,
+                                filters=filters,
+                                total_count=total_count
                                 ))
 
     # No products page if there are no products:
-    if not products:
+    if not any_products_at_all:
         return render_template('product/no_product_page.html',
                                 products=products,
                                 search=search,
                                 search_cid=search_cid,
                                 sort_id=sort_option,
                                 page=page,
-                                total_pages=total_pages
+                                total_pages=total_pages,
+                                filters=filters,
+                                total_count=total_count
                                )
         
     # Persistence of search, category, and sort is intended
@@ -92,7 +120,9 @@ def search():
                            search_cid=search_cid,
                            sort_id=sort_option,
                            page=page,
-                           total_pages=total_pages
+                           total_pages=total_pages,
+                           filters=filters,
+                           total_count=total_count
                            )
 
 # Gets product page based on selected product ID
@@ -275,3 +305,11 @@ def edit_product(product_id):
             flash(f'Error updating product: {str(e)}', 'danger')
 
     return render_template('edit_product.html', product=product, categories=categories)
+
+@bp.route('/tags', methods=['GET'])
+def search_tags():
+    """ Search tags for autocompleting """
+
+    query = request.args.get("query", "")
+    rows = Product.get_tags_by_search(query)
+    return jsonify([r[0] for r in rows])

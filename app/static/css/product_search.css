@@ -12,6 +12,7 @@
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 1rem;
   padding: 1rem;
+  flex-grow: 1;
 }
 
 .product-card {
@@ -22,8 +23,8 @@
 }
 
 .product-image-container {
-  height: 250px;
-  width: 250px;
+  height: 240px;
+  width: 240px;
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -92,4 +93,118 @@
   flex-direction: row;
   gap: 0.25rem;
   font-size: 0.8rem;
+}
+
+.row-container {
+  display: flex;
+  flex-direction: row;;
+}
+
+.filter-container {
+  padding-right: 1.25rem;
+  margin-left: 1.25rem;
+  margin-top: 1.25rem;
+  width: 16rem;
+}
+
+.price-inputs-container {
+  display: flex;
+  flex-direction: row;
+  gap: 1rem;
+}
+
+.filter-text {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.price-filter-input {
+  max-width: 5rem;
+}
+
+.price-filter-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+
+.filter-item {
+  margin-bottom: 1rem;
+}
+
+.save-button {
+  border-width: 0;
+  padding: 1rem;
+  border-radius: 1rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.review-radios {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.reviews-radio {
+  margin-right: 0.5rem;
+}
+
+.review-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+
+.tag-search-input {
+  width: 12rem;
+  padding: 0.5rem;
+  border-radius: 1re;
+  border: 1px solid #ccc;
+}
+
+.tag-suggestions {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 1rem;
+  max-height: 10rem;
+  width: 12rem;
+  overflow-y: auto;
+  margin-top: 0;
+  display: none;
+  position: absolute;
+  z-index: 20;
+}
+
+.tag-suggestion-item {
+  padding: 0.5rem;
+  cursor: pointer;
+}
+
+.tag-suggestion-item:hover {
+  background: #f0f0f0;
+}
+
+.selected-tags {
+  margin-bottom: 1rem;
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.tag-chip {
+  background: #ffc107;
+  color: black;
+  padding: 0.25rem 0.5rem;
+  border-radius: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.remove-tag-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 1rem;
+  margin-left: 0.2rem;
 }
