@@ -14,7 +14,7 @@ class Carts:
         """
         rows = app.db.execute(
             """
-            SELECT Carts.iid, Products.id, Products.name, Inventory.price, Carts.quantity AS quantity, Inventory.quantity AS currently_available
+            SELECT Carts.iid, Products.id, Products.name, Inventory.price, Carts.quantity AS quantity, Inventory.quantity AS currently_available, Inventory.sid
             FROM Carts
             JOIN Inventory ON Carts.iid = Inventory.id
             JOIN Products ON Products.id = Inventory.pid
@@ -24,14 +24,15 @@ class Carts:
         )
         cart_list = []
         for row in rows:
-            if len(row) == 6:
+            if len(row) == 7:
                 cart_list.append({
                     'iid': row[0],
                     'pid': row[1],
                     'name': row[2],
                     'price': row[3],
                     'quantity': row[4],
-                    'available': row[5]
+                    'available': row[5],
+                    'sid': row[6]  # seller_id
                 })
 
         return cart_list
@@ -142,4 +143,16 @@ class Carts:
             )
         
         return True
+
+    @staticmethod
+    def clear_cart(uid):
+        """
+        Remove all items from user's cart
+        """
+        app.db.execute(
+            """
+            DELETE FROM Carts WHERE uid = :uid
+            """,
+            uid=uid
+        )
 
