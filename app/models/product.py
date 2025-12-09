@@ -76,7 +76,7 @@ class Product:
             where_params['reviews'] = float(filters['reviews'])
         if 'review_count' in filters and filters['review_count']:
             where_clause_additions += " AND review_count > :review_count"
-            where_params['review_count'] = filters['review_count']
+            where_params['review_count'] = int(filters['review_count'])
         if 'tags' in filters and filters['tags']:
             tags = filters['tags']
             where_clause_additions += " AND Products.id IN ("

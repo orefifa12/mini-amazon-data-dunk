@@ -13,6 +13,10 @@
    <form class="selection-component" id="sortby" method="get" action="{{ url_for('product.search' )}}">
     <input type="hidden" name="search" value="{{ search }}">
     <input type="hidden" name="categories" value="{{ search_cid }}">
+    {% for k, v in filters.items() %}
+        <input type="hidden" name="filters[{{ k }}]" value="{{ v }}">
+    {% endfor %}
+
     <select style="min-width: 200px; border-width: 1px; border-radius: 0.3rem;" name="sortby" id="sortby" onchange="this.form.submit()">
         <option value="" disabled>Sort By:</option>
         <!-- Alphabetical is current the default -->

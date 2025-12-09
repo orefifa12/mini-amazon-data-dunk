@@ -58,21 +58,41 @@ def search():
     # Get filterings 
     raw = request.args
     filters = {}
+
     for key in raw:
         if key.startswith("filters["):
-            fname = key[8:-1]               # e.g. "tags"
+            fname = key[8:-1]
             val = raw.get(key)
 
-            # Normalize empty values
-            if val is None or val == "":
+            # Normalize blank or literal "None"
+            if val in (None, "", "None"):
                 filters[fname] = None
                 continue
 
-            # SPECIAL CASE: TAGS → must be a LIST, not a string
+            # TAGS FILTER – convert string → real list
             if fname == "tags":
-                filters[fname] = val.split(",")   # convert "a,b,c" → ["a","b","c"]
-            else:
-                filters[fname] = val
+                # Case 1: value is a stringified list: "['major']"
+                if val.startswith("[") and val.endswith("]"):
+                    import ast
+                    try:
+                        filters[fname] = ast.literal_eval(val)
+                    except:
+                        filters[fname] = []
+                # Case 2: comma-separated "major,tools"
+                else:
+                    filters[fname] = [t for t in val.split(",") if t]
+                continue
+
+            # REVIEW_COUNT – ensure proper int
+            if fname == "review_count":
+                try:
+                    filters[fname] = int(val)
+                except:
+                    filters[fname] = None
+                continue
+
+            # DEFAULT – set other filter values
+            filters[fname] = val
 
     # Get total page count
     total_count = Product.get_total_product_count(search, search_cid, filters)
