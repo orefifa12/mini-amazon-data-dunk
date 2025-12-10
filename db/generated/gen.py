@@ -4,10 +4,13 @@ from faker import Faker
 from datetime import datetime, timedelta, UTC
 import random
 
-num_users = 100
+num_users = 1000
 num_products = 2000
 num_purchases = 2500
 num_categories = 15
+num_feedback = 100000
+
+max_tag_length = 30
 
 Faker.seed(0)
 fake = Faker()
@@ -15,25 +18,41 @@ fake = Faker()
 def get_csv_writer(f):
     return csv.writer(f, dialect='unix')
 
+#Handling getting sellers for product generation
+def get_seller_ids():
+    """Read Users.csv and return a list of user IDs who are sellers"""
+    seller_ids = []
+    with open('Users.csv', 'r') as f:
+        reader = csv.reader(f)
+        for row in reader:
+             # row[0] is the id, row[7] is is_seller
+            if len(row) > 7 and row[7] == 'true':
+                seller_ids.append(int(row[0]))  # Convert to int since IDs are numbers
+    return seller_ids
+
 def gen_users():
+    fake.unique.clear()
     with open('Users.csv', 'w') as f:
         
         writer = get_csv_writer(f)
         numOfSellers = 0
         # Tester
         writer.writerow(["0", "icecream@tastes.good", "pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb", "Joey", "Shmoey", "123 Ice Cream Lane", "100", "true"])
+        
         print('Users...', end=' ', flush=True)
         for uid in range(num_users):
             if uid % 10 == 0:
                 print(f'{uid}', end=' ', flush=True)
-
+            
             profile = fake.profile()
 
-            email = profile['mail']
-
-            plain_password = f'pass{uid}'
-
-            password = generate_password_hash(plain_password)
+            # email = profile['mail']
+            email = fake.unique.email()
+            
+            # Toggle to actually generate password. Hard-set for testing purposes
+            # plain_password = f'pass{uid}'
+            # password = generate_password_hash(plain_password)
+            password = "pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb"
 
             name_components = profile['name'].split(' ')
 
@@ -131,6 +150,35 @@ def gen_productImageCsv():
                 curr_id += 1
             print(f'{curr_id} generated.')
 
+def gen_productTags():
+    print('Tags for Products...', end=' ', flush=True)
+    with open('ProductTags.csv', 'w') as f:
+        with open('Products.csv', 'r') as r:
+            reader = csv.reader(r)
+            writer = get_csv_writer(f)
+            curr_id = 0
+
+            for row in reader:
+                pid = int(row[0])
+                
+                # Randomly give 0-5 tags for product
+                random_tag_list_size = random.randint(0,5)
+                tag_set = set()
+                for i in range(random_tag_list_size):
+                    raw_tag = fake.word()[:max_tag_length]
+                    # Remove punctuation to make sure delimiter wont break
+                    random_tag = "".join(ch for ch in raw_tag if ch.isalnum())
+                    # Fallback: ensure non-empty tag
+                    if not random_tag:
+                        random_tag = "tag"
+                    if random_tag in tag_set:
+                        continue
+                    writer.writerow([curr_id, pid, random_tag])
+                    tag_set.add(random_tag)
+                    curr_id += 1
+    print(f'{curr_id} generated.')
+
+
 def gen_inventory():
     print('Inventory...', end=' ', flush=True)
     with open('Inventory.csv', 'w') as f:
@@ -174,7 +222,7 @@ def gen_inventory():
                     if is_seller:
                         seller_ids.append(uid)
                 for seller in seller_ids:
-                    randomized_inventory_size = random.randint(0, 20)
+                    randomized_inventory_size = random.randint(0, 60)
                     
                     for i in range(randomized_inventory_size):
                         randomized_pid = random.randint(0, num_products - 1)
@@ -240,7 +288,6 @@ def gen_carts():
         print(f"{num_users} carts generated.")
 
 
-
 def gen_purchases():
     print('Purchases...', end=' ', flush=True)
     with open('Purchases.csv', 'w') as p:
@@ -275,36 +322,54 @@ def gen_purchases():
                     curr_id += 1
     print(f'{curr_id} generated.')
 
-                    
 
+def gen_product_feedback(num_feedback, available_pids):
+    with open('ProductFeedback.csv', 'w') as f:
+        writer = get_csv_writer(f)
+        print('Product Feedback...', end=' ', flush=True)
+        for id in range(num_feedback):
+            if id % 100 == 0:
+                print(f'{id}', end=' ', flush=True)
+            uid = fake.random_int(min=0, max=num_users)
+            pid = fake.random_element(elements=available_pids)
+            rating = fake.random_int(min=1, max=5)
+            review_text = fake.paragraph(nb_sentences=fake.random_int(min=1, max=4))
+            time_submitted = fake.date_time()
+            writer.writerow([id, uid, pid, rating, review_text, time_submitted])
+        print(f'{num_feedback} generated')
+    return
 
+def gen_seller_feedback(num_feedback, available_seller_ids):    
+    if not available_seller_ids:
+        print("Warning: No sellers found in Users.csv!")
+        return
 
+    with open('SellerFeedback.csv', 'w') as f:
+        writer = get_csv_writer(f)
+        print('Seller Feedback...', end=' ', flush=True)
+        for id in range(num_feedback):
+            if id % 100 == 0:
+                print(f'{id}', end=' ', flush=True)
+            uid = fake.random_int(min=0, max=num_users)
+            sid = fake.random_element(elements=available_seller_ids)
+            rating = fake.random_int(min=1, max=5)
+            review_text = fake.paragraph(nb_sentences=fake.random_int(min=1, max=4))
+            time_submitted = fake.date_time()
+            writer.writerow([uid, sid, rating, review_text, time_submitted])
+        print(f'{num_feedback} generated')
+    return
 
-
-
-# UNMARK WHEN CREATED
-# def gen_feedback(num_feedback, available_pids):
-#     with open('Feedback.csv', 'w') as f:
-#         writer = get_csv_writer(f)
-#         print('Feedback...', end=' ', flush=True)
-#         for id in range(num_feedback):
-#             if id % 100 == 0:
-#                 print(f'{id}', end=' ', flush=True)
-#             uid = fake.random_int(min=0, max=num_users-1)
-#             pid = fake.random_element(elements=available_pids)
-#             rating = fake.random_int(min=1, max=5)
-#             review_text = fake.paragraph(nb_sentences=fake.random_int(min=1, max=4))
-#             time_submitted = fake.date_time()
-#             writer.writerow([id, uid, pid, rating, review_text, time_submitted])
-#         print(f'{num_feedback} generated')
-#     return
 
 # UNMARK WHEN CREATED
 gen_users()
 gen_categories()
 gen_products()
 gen_productImageCsv()
+gen_productTags()
 gen_inventory()
 gen_carts()
 gen_purchases()
-# gen_feedback(num_feedback, available_pids)
+available_seller_ids = get_seller_ids()  
+available_pids = list(range(num_products))  # Or read from Products.csv if needed
+gen_product_feedback(num_feedback, available_pids)
+gen_seller_feedback(num_feedback, available_seller_ids)
