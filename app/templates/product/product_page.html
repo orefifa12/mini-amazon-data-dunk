@@ -1,3 +1,18 @@
+<!--
+  Template: product_page.html
+  Purpose:
+    - Renders full product detail view including images, seller info, pricing,
+      inventory, tags, category, description, and all reviews.
+    - Supports dynamic image switching, paginated seller listings, and paginated reviews.
+    - Provides add‑to‑cart and add‑to‑wishlist functionality for main and secondary sellers.
+
+  Notes:
+    - Secondary seller table paginates via AJAX ("load more sellers").
+    - Reviews list also paginates via AJAX ("load more reviews").
+    - Main seller is determined server‑side via product_info.main_sid.
+    - Thumbnail selection updates the main image visually without reloading the page.
+-->
+
 {% extends "base.html" %}
 
 {% block content %}
@@ -29,9 +44,10 @@
                             {% endfor %}
                         </div>
                         <script>
+                            // Swap main display image when user selects a thumbnail
                             function changeImage(imageLink) {
                                 document.getElementById('productImage').src = '/static/product-images/' + imageLink;
-                                // Update thumbnail borders
+                                // Reset all thumbnail borders before highlighting the active one
                                 document.querySelectorAll('[onclick^="changeImage"]').forEach(img => {
                                     img.style.borderColor = '#ddd';
                                 });
@@ -134,7 +150,7 @@
                         <!-- Add to Cart -->
                         <div class="button-container">
                             <!-- Add to Cart Button -->
-                            <form action="{{ url_for('carts.add_to_cart') }}" method="POST">
+                            <form class="ajax-add-to-cart">
                                 <input name="quantity" class="main-quantity-adder" type="number" min="1" max="{{ product_info.quantity }}" value="1"/>
                                 <input type="hidden" name="inventory_id" value="{{ product_info.inventory_id}}" />
                                 <input class="add-to-cart-button" type="submit" value="Add to Cart"/>
@@ -187,7 +203,7 @@
                                 <td class="fw-bold">${{ inventory.price }}</td>
                                 <td>{{ inventory.quantity }}</td>
                                 <td>
-                                    <form action="{{ url_for('carts.add_to_cart') }}" method="POST" class="d-flex">
+                                    <form class="ajax-add-to-cart d-flex">
                                         <input name="quantity" type="number" min="1" max="{{ inventory.quantity }}" value="1" style="width: 75px;"/>
                                         <input type="hidden" name="inventory_id" value="{{ inventory.id}}">
                                         <input type="submit" class="add-button" value="&#43;" />
@@ -232,7 +248,7 @@
                     <div class="review-title-text">
                         Review This Product
                     </div>
-                    <div>
+                    <div style="display: flex; flex-direction: column;">
                         {% if user_review is none %}
                             We want to hear from you!
                             <a style="margin-top: 1rem;" href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">
@@ -318,6 +334,7 @@
     let currentInventoryPage = {{ inventory_page }};
     let currentFeedbackPage = {{ feedback_page }}
 
+    // Load additional sellers via AJAX pagination (triggered by "Show More Sellers")
     function loadMoreSellers() {
         currentInventoryPage += 1;
 
@@ -325,7 +342,7 @@
             .then(r => r.json())
             .then(data => {
                 let tbody = document.querySelector("#sellers tbody");
-
+                // Append each additional seller row to the existing table
                 data.inventory_rows.forEach(inv => {
                     const row = document.createElement("tr");
                     row.innerHTML = `
@@ -333,7 +350,7 @@
                         <td class="fw-bold">$${inv.price}</td>
                         <td>${inv.quantity}</td>
                         <td>
-                            <form action="{{ url_for('carts.add_to_cart') }}" method="POST" class="d-flex">
+                            <form class="ajax-add-to-cart d-flex">
                                 <input name="quantity" type="number" class="form-control form-control-sm"
                                     min="1" max="${inv.quantity}" value="1" style="width:75px;" />
                                 <input type="hidden" name="inventory_id" value="${inv.id}" />
@@ -344,12 +361,14 @@
                     tbody.appendChild(row);
                 });
 
+                // Hide button once no more seller pages remain
                 if (!data.is_more_inventory) {
                     document.querySelector("button[onclick='loadMoreSellers()']").style.display = "none";
                 }
             });
     }
 
+    // Load additional product reviews via AJAX pagination
     function loadMoreReviews() {
         currentFeedbackPage += 1;
 
@@ -357,7 +376,7 @@
             .then(r => r.json())
             .then(data => {
                 let tbody = document.querySelector("#reviews");
-
+                // Create and append each new review block
                 data.feedback_rows.forEach(fb => {
                     const row = document.createElement("div");
                     row.classList.add("review-item-container");
@@ -387,10 +406,34 @@
                     tbody.appendChild(row);
                 });
 
+                // Hide the button when no more review pages are available
                 if (!data.is_more_feedback) {
                     document.querySelector("button[onclick='loadMoreReviews()']").style.display = "none";
                 }
             });
     }
+document.querySelectorAll(".ajax-add-to-cart").forEach(form => {
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const formData = new FormData(form);
+        const inventory_id = formData.get("inventory_id");
+        const quantity = formData.get("quantity") || 1;
+
+        const response = await fetch("{{ url_for('carts.add_to_cart') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ inventory_id, quantity })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            alert("Added to cart!");  // Replace later with toast styling if desired
+        } else {
+            alert("Failed to add item to cart.");
+        }
+    });
+});
 </script>
 {% endblock %}

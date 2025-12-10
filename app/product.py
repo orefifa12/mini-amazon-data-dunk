@@ -1,4 +1,4 @@
-from flask import render_template, request, jsonify, flash, Blueprint, redirect
+from flask import render_template, request, jsonify, flash, Blueprint, redirect, url_for
 from flask_login import current_user, login_required
 from .models.product import Product
 from .models.product_feedback import ProductFeedback
@@ -7,9 +7,25 @@ import math
 from .models.user import User
 from functools import wraps
 from flask import current_app as app
+import json
+
+"""
+Module: product.py
+Purpose:
+    - Defines all product-related Flask routes: searching, viewing details, creating,
+      and editing products.
+    - Handles pagination for sellers and reviews, AJAX responses for incremental loading.
+    - Contains server-side validation for product creation and editing.
+    - Interfaces with Product, Inventory, User, and ProductFeedback models.
+
+Notes:
+    - This file complements the templates by managing backend logic and
+      coordinating DB interactions.
+"""
 
 bp = Blueprint('product', __name__)
 
+# Decorator to restrict access to seller-only pages
 def _seller_required(f):
     """
     Decorator to ensure user is logged in AND is a seller.
@@ -18,6 +34,7 @@ def _seller_required(f):
     @wraps(f)
     @login_required
     def decorated_function(*args, **kwargs):
+        # Prevent non-sellers from accessing restricted routes
         if not current_user.is_seller:
             flash('You must be a seller to access this page.', 'danger')
             return redirect(url_for('index.index'))
@@ -30,32 +47,31 @@ def get_highest_cost_k():
     """
     Gets highest cost item based on input value
     """
-    # get highestCostProducts based on input
+    # Read user-provided "val" indicating how many highest-cost items to retrieve
     inputtedVal = request.args.get("val", type=int)
     highestCostProducts = Product.get_highest_k(inputtedVal)
     print(highestCostProducts)
-    # return 
+    # Return highest cost products as JSON for API consumers
     return jsonify(highestCostProducts)
 
 # Gets searches based on search value, category, and sorting
 @bp.route('/search/', methods=['GET'])
 def search():
-    # Get search and trim
+    # Extract raw search term
     search = request.args.get("search")
     search = search.lstrip().rstrip()
 
     # Get category ID
     search_cid = request.args.get("categories")
 
-    # If search is blank and categories is all, redirect to previous page or index
-    # Users can search by category, but not by all
+    # If user submits empty search with no category refinement, redirect safely
     if (search == "" and search_cid in (None, "", "All")):
         return redirect(request.referrer or url_for('index.index'))
 
     # Get sorting Option
     sort_option = request.args.get("sortby")
 
-    # Get filterings 
+    # Parse dynamic filter inputs (tags, review count, category, etc.)
     raw = request.args
     filters = {}
 
@@ -94,7 +110,7 @@ def search():
             # DEFAULT – set other filter values
             filters[fname] = val
 
-    # Get total page count
+    # Count total products *matching filters* for pagination
     total_count = Product.get_total_product_count(search, search_cid, filters)
     total_pages = math.ceil(total_count / 50)
 
@@ -104,9 +120,10 @@ def search():
     if (page < 1): page = 1
     elif (page > total_pages): page = max(1, total_pages)
     
+    # Fetch product results for the current page
     products = Product.search(search, search_cid, sort_option, page, filters)
     
-    # To differentiate pages with no products at all vs. no products after filtering
+    # Check if ANY products exist before filtering to show correct empty page behavior
     any_products_at_all = Product.search(search, search_cid)
 
     # If page search is not valid, redirect to the correct start/end page
@@ -120,6 +137,7 @@ def search():
                                 total_count=total_count
                                 ))
 
+    # Render appropriate results or no-results page
     # No products page if there are no products:
     if not any_products_at_all:
         return render_template('product/no_product_page.html',
@@ -134,6 +152,7 @@ def search():
                                )
         
     # Persistence of search, category, and sort is intended
+    # Render appropriate results or no-results page
     return render_template('product/product_search.html',
                            products=products,
                            search=search,
@@ -148,17 +167,17 @@ def search():
 # Gets product page based on selected product ID
 @bp.route('/product/<int:product_id>', methods=['GET'])
 def product_page(product_id):
-    # get product
+    # Fetch full product details including category, price, tags, and images
     product = Product.get(product_id)
 
-    # get main seller name
+    # Determine main seller’s display name
     seller = User.get(product.main_sid)
     if seller:
         seller_name = seller.firstname + " " + seller.lastname
     else:
         seller_name = ''
 
-    # get inventory and paginate
+    # Paginate secondary sellers (5 per page) and support AJAX expansion
     inventory = Inventory.get_inventory_for_product(product_id)
     secondary_inventory = [i for i in inventory if i["sid"] != product.main_sid and i["quantity"] > 0]
     
@@ -176,7 +195,7 @@ def product_page(product_id):
             "is_more_inventory": is_more_inventory
         })
 
-    # get feedback and paginate (by 10)
+    # Paginate product reviews (10 per page)
     all_feedback = ProductFeedback.get_all_by_pid(product_id) # get all feedback for the product
 
     feedback_page = request.args.get("feedback_page", default = 1, type=int)
@@ -205,11 +224,12 @@ def product_page(product_id):
             "is_more_feedback": is_more_feedback
         })
 
-    # get own feedback
+    # If logged in, show user's previous review (if exists)
     user_feedback = None
     if current_user.is_authenticated:
         user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, product_id)
 
+    # Render product detail page with seller, inventory, and review data
     if product:
       return render_template('product/product_page.html',
                              product_info=product,
@@ -231,6 +251,7 @@ def create_product():
     Validates name uniqueness and required fields.
     """
     categories = Product.list_categories()
+    # Handle form submission to create a product
     if request.method == 'POST':
         try:
             # Get product name
@@ -242,10 +263,8 @@ def create_product():
             # Get seller's price
             price = float(request.form.get('price', '0'))
 
-            # Get extra images
+            # Collect uploaded images (validated in model)
             images = request.files.getlist('images')
-            for image in images:
-                print(f"imagename: {image.filename}")
 
             # Get category
             cid = int(request.form.get('cid'))
@@ -253,10 +272,8 @@ def create_product():
             # Get Tags
             tags = request.form.get('tags', '')
             formatted_tags = [tag.strip() for tag in tags.split(',') if tag.strip()]
+            # Validate each tag meets length constraints
             for t in tags:
-                if "," in t:
-                    flash("Tags cannot contain commas.", "danger")
-                    return redirect(request.url)
                 if len(t) > 30:
                     flash("Tags cannot be more than 30 characters")
                     return redirect(request.url)
@@ -272,6 +289,7 @@ def create_product():
                 tags=formatted_tags
             )
             
+            # On success, redirect seller to inventory page
             flash(f'Product "{product.name}" created successfully!', 'success')
             return redirect(url_for('sellers.seller_inventory'))
         except ValueError as e:
@@ -279,7 +297,7 @@ def create_product():
         except Exception as e:
             flash(f'Error creating product: {str(e)}', 'danger')
         
-    return render_template('create_product.html', categories=categories)
+    return render_template('product/create_product.html', categories=categories)
 
 @bp.route('/products/<int:product_id>/edit', methods=['GET', 'POST'])
 @_seller_required
@@ -287,10 +305,12 @@ def edit_product(product_id):
     """
     Edit an existing product (creator-only).
     """
+    # Redirect if product does not exist
     product = Product.get(product_id)
     if not product:
         flash('Product not found', 'danger')
         return redirect(url_for('sellers.seller_inventory'))
+    # Only the creator of the product may edit it
     if (getattr(product, 'main_sid', None)) != current_user.id:
         flash('Only the creator can edit this product.', 'danger')
         return redirect(url_for('sellers.seller_inventory'))
@@ -300,21 +320,42 @@ def edit_product(product_id):
     if request.method == 'POST':
         try:
             name = request.form.get('name', '').strip()
-            # Description/images intentionally ignored per updated requirements
-            description = None
-            price_raw = request.form.get('price', '').strip()
-            extra_images = []
+            description = request.form.get('description', '').strip()
             cid = int(request.form.get('cid'))
-            available = request.form.get('available') == 'on'
 
+            # Parse and validate tags similar to creation flow
+            tags = request.form.get('tags', '')
+            formatted_tags = [tag.strip() for tag in tags.split(',') if tag.strip()]
+            for t in tags:
+                if len(t) > 30:
+                    flash("Tags cannot be more than 30 characters")
+                    return redirect(request.url)
+            print(f"formatted_tags: {formatted_tags}")
+
+            # Convert price to float, erroring if not a number
+            try:
+                price_raw = request.form.get('price', '').strip()
+                price = float(price_raw)
+            except ValueError:
+                flash("Price must be a valid number", "danger")
+                return redirect(request.url)
+
+            # Determine which existing images should be removed by the seller
+            images = request.files.getlist('images')
+            images_to_delete = request.form.getlist("delete_images")
+            print(f"images: {images}, images_delete: {images_to_delete}")
             Product.update(
                 product_id,
                 current_user.id,
                 name=name,
                 description=description,
-                image_urls=extra_images,
-                cid=cid
+                image_urls=images,
+                cid=cid,
+                price=price,
+                tags=formatted_tags,
+                delete_images = images_to_delete
             )
+            # If update succeeds, notify and redirect
             flash('Product updated successfully.', 'success')
             return redirect(url_for('sellers.seller_inventory'))
         except ValueError as e:
@@ -324,12 +365,13 @@ def edit_product(product_id):
         except Exception as e:
             flash(f'Error updating product: {str(e)}', 'danger')
 
-    return render_template('edit_product.html', product=product, categories=categories)
+    return render_template('product/edit_product.html', product=product, categories=categories)
 
 @bp.route('/tags', methods=['GET'])
 def search_tags():
     """ Search tags for autocompleting """
 
     query = request.args.get("query", "")
+    # Retrieve list of tag strings matching query for autocomplete
     rows = Product.get_tags_by_search(query)
     return jsonify([r[0] for r in rows])
