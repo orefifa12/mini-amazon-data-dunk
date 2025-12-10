@@ -1,5 +1,7 @@
-from flask import Blueprint, render_template, request, redirect, url_for, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, jsonify, flash, current_app
 from .models.carts import Carts
+from .models.user import User
+from .models.order import Order
 from flask_login import login_required, current_user
 
 bp = Blueprint('carts', __name__)
@@ -81,3 +83,46 @@ def add_to_cart():
         return jsonify({'success': True, 'message': 'Item added to cart successfully'}), 200
     else:
         return jsonify({'success': False, 'error': 'Failed to add item. Check inventory availability.'}), 400
+    
+@bp.route('/orders', methods=['GET'])
+def buyer_orders():
+    """
+    Display buyer's order history.
+    Shows all orders placed by the current user.
+    """
+    if not current_user.is_authenticated:
+        return redirect(url_for('users.login'))
+
+    uid = current_user.id
+    q = request.args.get('q', '').strip()
+    page = max(1, int(request.args.get('page', 1)))
+    page_size = 20
+
+    summaries = Order.buyer_order_summaries(
+        uid,
+        q=q,
+        limit=page_size,
+        offset=(page - 1) * page_size
+    )
+
+    return render_template('buyer_orders.html',
+                           summaries=summaries,
+                           q=q,
+                           page=page)
+
+@bp.route('/cart/checkout', methods=['POST'])
+def checkout():
+    '''
+    Checks-out the cart.
+    '''
+    if not current_user.is_authenticated:
+        return redirect(url_for('users.login'))
+
+    order_id, error = Carts.create_order(current_user.id)
+
+    if error:
+        flash(error, 'danger')
+        return redirect(url_for('carts.get_cart'))
+
+    flash(f"Order #{order_id} placed successfully!", "success")
+    return redirect(url_for('carts.buyer_orders'))
