@@ -44,45 +44,32 @@ def update_quantity(inventory_id):
 
 @bp.route('/cart/add', methods=['POST'])
 def add_to_cart():
-    """
-    API endpoint to add items to cart.
-    Accepts JSON or form data with 'inventory_id' and optional 'quantity' (defaults to 1).
-    Returns JSON response.
-    """
+    """AJAX endpoint for adding items to a cart."""
     if not current_user.is_authenticated:
-        return jsonify({'success': False, 'error': 'Authentication required'}), 401
-    
+        return jsonify({"success": False, "error": "login_required"}), 401
+
     uid = current_user.id
-    
-    # Get data from JSON or form
-    if request.is_json:
-        data = request.get_json()
-        inventory_id = data.get('inventory_id')
-        quantity = data.get('quantity', 1)
-    else:
-        inventory_id = request.form.get('inventory_id')
-        quantity = request.form.get('quantity', 1)
-    
-    # Validate inputs
-    if not inventory_id:
-        return jsonify({'success': False, 'error': 'inventory_id is required'}), 400
-    
+
+    # Support JSON requests only for AJAX
+    data = request.get_json()
+    if not data:
+        return jsonify({"success": False, "error": "invalid_request"}), 400
+
+    inventory_id = data.get("inventory_id")
+    quantity = data.get("quantity", 1)
+
     try:
         inventory_id = int(inventory_id)
         quantity = int(quantity)
-    except (ValueError, TypeError):
-        return jsonify({'success': False, 'error': 'inventory_id and quantity must be integers'}), 400
+    except:
+        return jsonify({"success": False, "error": "invalid_input"}), 400
     
     if quantity <= 0:
-        return jsonify({'success': False, 'error': 'quantity must be greater than 0'}), 400
-    
-    # Add to cart
+        return jsonify({"success": False, "error": "bad_quantity"}), 400
+
     success = Carts.add_to_cart(uid, inventory_id, quantity)
-    
-    if success:
-        return jsonify({'success': True, 'message': 'Item added to cart successfully'}), 200
-    else:
-        return jsonify({'success': False, 'error': 'Failed to add item. Check inventory availability.'}), 400
+
+    return jsonify({"success": success})
     
 @bp.route('/orders', methods=['GET'])
 def buyer_orders():
