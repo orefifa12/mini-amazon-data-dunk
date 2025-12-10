@@ -234,8 +234,9 @@ class Inventory:
 
         inventory = app.db.execute(
             """
-            SELECT i.sid, i.quantity, i.price
+            SELECT i.id, i.sid, i.quantity, i.price, u.firstname, u.lastname
             FROM Inventory i
+            LEFT JOIN Users u ON u.id = i.sid
             WHERE i.pid = :pid
             """,
             pid=product_id
@@ -244,9 +245,12 @@ class Inventory:
         # case with no matches
         return [
             {
-                "sid": row[0],
-                "quantity": row[1],
-                "price": row[2]
+                "id": row[0],
+                "sid": row[1],
+                "quantity": row[2],
+                "price": row[3],
+                "firstname": row[4],
+                "lastname": row[5]
             }
             for row in inventory
         ]
