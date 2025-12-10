@@ -26,7 +26,7 @@
           <h5 class="mb-0">Update Product Details</h5>
         </div>
         <div class="card-body">
-          <form method="post" action="{{ url_for('sellers.edit_product', product_id=product.id) }}">
+          <form method="post" action="{{ url_for('product.edit_product', product_id=product.id) }}">
             <div class="form-group">
               <label for="name">Product Name *</label>
               <input type="text" class="form-control" id="name" name="name" required 

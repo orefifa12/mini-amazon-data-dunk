@@ -51,9 +51,11 @@ class ProductFeedback:
         """
         rows = app.db.execute(
             """
-            SELECT f.id, f.uid, f.pid, f.rating, f.review_text, f.time_submitted, p.name as product_name
+            SELECT f.id, f.uid, f.pid, f.rating, f.review_text, f.time_submitted,
+            p.name as product_name, u.firstname as firstname, u.lastname as lastname
             FROM ProductFeedback f
             JOIN Products p ON f.pid = p.id
+            JOIN Users u ON f.uid = u.id
             WHERE f.pid = :pid
             ORDER BY f.time_submitted DESC
             """,

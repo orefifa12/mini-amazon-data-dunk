@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<br><br>
+
+<div style="font-size: 2rem; display:flex; flex-direction: column; align-items: center; justify-content: center;">
+  <img
+    style="width: 10rem; aspect-ratio: 1/1;"
+    src="../../static/sad_basketball.png"
+  />
+  <div>
+    Hmmm... no results for <strong>"{{ search }}"</strong> were found.
+  </div>
+  {% if current_user.is_authenticated and current_user.is_seller %}
+    <div style="font-size: 1rem; margin-top: 0.25rem;">
+      Since you are a seller, you can click
+      <a href="{{ url_for('sellers.seller_inventory') }}">here</a>
+      to create a product for "{{ search }}"!
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

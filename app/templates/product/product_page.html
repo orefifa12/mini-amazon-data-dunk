@@ -1,151 +1,396 @@
 {% extends "base.html" %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/product_page.css') }}">
 
 <br><br>
 
 {% if product_info %}
-<h2>{{ product_info.name }}</h2>
-
-<div class="container">
-    <div class="row">
-        <!-- Product Images -->
-        {% if product_info.image_links and product_info.image_links|length > 0 %}
-        <div class="col-md-4">
-            <div style="margin-bottom: 20px;">
-                {% set current_image_idx = 0 %}
-                <img id="productImage"
-                    src="{{ url_for('static', filename='product-images/' ~ product_info.image_links[0]) }}"
-                    style="width: 100%; max-width: 400px; height: auto; border: 1px solid #ddd; border-radius: 4px;"
-                    alt="{{ product_info.name }}">
+    <div style="margin-left: 2rem; margin-right: 2rem;">
+        <div class="row">
+            <!-- Product Images -->
+            {% if product_info.image_links and product_info.image_links|length > 0 %}
+                <div class="col-md-4">
+                    <div style="margin-bottom: 20px;">
+                        {% set current_image_idx = 0 %}
+                        <img id="productImage"
+                            src="{{ url_for('static', filename='product-images/' ~ product_info.image_links[0]) }}"
+                            class="product-main-image"
+                            alt="{{ product_info.name }}">
+                    </div>
+                    {% if product_info.image_links|length > 1 %}
+                        <div class="thumbnail-row">
+                            {% for image_link in product_info.image_links %}
+                                <img src="{{ url_for('static', filename='product-images/' ~ image_link) }}"
+                                    onclick="changeImage('{{ image_link }}')"
+                                    class="thumbnail-image"
+                                    style="{% if loop.index0 == 0 %}border-color: #007bff;{% endif %}"
+                                    alt="Thumbnail {{ loop.index }}">
+                            {% endfor %}
+                        </div>
+                        <script>
+                            function changeImage(imageLink) {
+                                document.getElementById('productImage').src = '/static/product-images/' + imageLink;
+                                // Update thumbnail borders
+                                document.querySelectorAll('[onclick^="changeImage"]').forEach(img => {
+                                    img.style.borderColor = '#ddd';
+                                });
+                                event.target.style.borderColor = '#007bff';
+                            }
+                        </script>
+                    {% endif %}
             </div>
-            {% if product_info.image_links|length > 1 %}
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                {% for image_link in product_info.image_links %}
-                <img src="{{ url_for('static', filename='product-images/' ~ image_link) }}"
-                    onclick="changeImage('{{ image_link }}')"
-                    style="width: 80px; height: 80px; object-fit: cover; cursor: pointer; border: 2px solid #ddd; border-radius: 4px; {% if loop.index0 == 0 %}border-color: #007bff;{% endif %}"
-                    alt="Thumbnail {{ loop.index }}">
-                {% endfor %}
-            </div>
-            <script>
-                function changeImage(imageLink) {
-                    document.getElementById('productImage').src = '/static/product-images/' + imageLink;
-                    // Update thumbnail borders
-                    document.querySelectorAll('[onclick^="changeImage"]').forEach(img => {
-                        img.style.borderColor = '#ddd';
-                    });
-                    event.target.style.borderColor = '#007bff';
-                }
-            </script>
             {% endif %}
-        </div>
-        {% endif %}
 
-        <div
-            class="col-md-{% if product_info.image_links and product_info.image_links|length > 0 %}8{% else %}12{% endif %}">
-            <table class='table table-hover table-bordered'>
+            <div class="col-md-{% if product_info.image_links and product_info.image_links|length > 0 %}5{% else %}8{% endif %}">
+                <!-- Product Name -->
+                <div class="product-title">{{ product_info.name }}</div>
+                <!-- Seller Link -->
+                <div>Owned by {{ seller_name }}</div>
+                <!-- Product Category -->
+                <div class="category-container">
+                    <div class="category-text">Category:</div>
+                    <a href="{{ url_for('product.search', search='', categories=product_info.category_id) }}">
+                        {{ product_info.category_name }}
+                    </a>
+                </div>
+                <!-- Product Tags -->
+                <div class="tag-container">
+                    {% for tag in product_info.tags %}
+                        <div class="tag">
+                            {{ tag }}
+                        </div>
+                    {% endfor %}
+                </div>
+                <!-- Rating -->
+                <div class="rating-row">
+                    {% set avg = none %}
+                    {% if product_info.review_count and product_info.review_score is not none %}
+                        {% set avg = product_info.review_score / product_info.review_count %}
+                        {{ avg | round(1) }}
+                    {% endif %}
+                    <div>
+                        {% if avg is not none %}
+                        {% set num_of_full_stars = avg|int %}
+                        {% set has_half_star = 1 if avg - num_of_full_stars >= 0.5 else 0  %}
+                        {% set empty_stars = 5 - num_of_full_stars - has_half_star %}
+                        {% for i in range(num_of_full_stars) %}
+                            <span class="text-warning">★</span>
+                        {% endfor %}
+                        {% if has_half_star %}
+                            <span class="text-warning" style="position: relative; display: inline-block; width: 1em;">
+                            <span style="color: #ffc107; position: absolute; overflow: hidden; width: 50%;">★</span>
+                            <span style="color: #e4e5e9;">★</span>
+                            </span>
+                        {% endif %}
+                        {% for i in range(empty_stars) %}
+                            <span style="color: #e4e5e9;">★</span>
+                        {% endfor %}
+                        ({{ product_info.review_count }})
+                        {% endif %}
+                    </div>
+                </div>
+                <hr />
+
+                <!-- General Product Price -->
+                <div class="price-container">
+                    <div class="price-symbol">$</div>
+                    <div class="price-value">
+                        {{ product_info.price }}
+                    </div>
+                </div>
+
+                <!-- Product Description -->
+                <div style="margin-top: 1.5rem;">
+                    {{ product_info.description }}
+                </div>
+            </div>
+            <!-- Main Seller Purchase Component-->
+            <div class="col-md-3">
+                <div class="buy-container">
+                    <div class="price-container">
+                        <div class="price-symbol">$</div>
+                        <div class="price-value">
+                            {{ product_info.price }}
+                        </div>
+                    </div>
+
+                    <!-- If we ever get est. shipping lol -->
+                    <br />
+                    
+                    <!-- Display main seller data if quanaity exists -->
+                    {% if product_info.quantity > 0 %}
+                        <!-- Quantity -->
+                        <div class="main-quantity-text" style="color: green;">In Stock</div>
+                        {% if product_info.quantity < 50 %}
+                            <div style="font-size: 0.9rem; color:red; margin-top: 0.5rem;">
+                            Only {{ product_info.quantity }} left in stock- order soon.
+                            </div>
+                        {% endif %}
+                        <div class="main-quantity-container">
+                            <div class="main-quantity-text">Quantity:</div>
+                            <div class="main-quantity-text">{{ product_info.quantity }}</div>
+                        </div>
+                        <!-- Add to Cart -->
+                        <div class="button-container">
+                            <!-- Add to Cart Button -->
+                            <form action="{{ url_for('carts.add_to_cart') }}" method="POST">
+                                <input name="quantity" class="main-quantity-adder" type="number" min="1" max="{{ product_info.quantity }}" value="1"/>
+                                <input type="hidden" name="inventory_id" value="{{ product_info.inventory_id}}" />
+                                <input class="add-to-cart-button" type="submit" value="Add to Cart"/>
+                            </form>
+                            <!-- Wishlist Button -->
+                            <form action="{{ url_for('wishlist.wishlist_add', product_id=product_info.id) }}"
+                                method="POST">
+                                <input class="wishlist-button" type="submit" value="Add to Wishlist"/>
+                            </form>
+                        </div>
+                    {% else %}
+                        <!-- Quantity -->
+                        <div class="main-quantity-text" style="color: red;">Out of Stock</div>
+                        <div class="button-container">
+                            <!-- Wishlist Button -->
+                            <form action="{{ url_for('wishlist.wishlist_add', product_id=product_info.id) }}"
+                                method="POST">
+                                <input class="wishlist-button" type="submit" value="Add to Wishlist"/>
+                            </form>
+                        </div>
+                    {% endif%}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <br><br>
+    
+    <!-- Other Seller Data -->
+    <div class="container mt-4">
+        <h4 class="mb-3">Other Sellers on Dunkazon</h4>
+
+        <div class="table-responsive">
+            <table id="sellers" class="table align-middle table-bordered shadow-sm">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 25%">Seller</th>
+                        <th style="width: 15%">Price</th>
+                        <th style="width: 15%">Quantity</th>
+                        <th style="width: 5%">Amount</th>
+                    </tr>
+                </thead>
                 <tbody>
-                    <tr>
-                        <th scope="row">Product ID</th>
-                        <td>{{ product_info.id }}</td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Category</th>
-                        <td>{{ product_info.category_name }}</td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Description</th>
-                        <td>{{ product_info.description }}</td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Price</th>
-                        <td>${{product_info.price}}</td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Availability</th>
-                        <td>{{ 'Available' if product_info.quantity and product_info.quantity > 0 else 'Out of Stock' }}
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Quantity</th>
-                        <td>{{ product_info.quantity or 0 }}</td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Average Review</th>
-                        <td>{{ product_info.review_count or 'N/A' }}</td>
-                    </tr>
+                    {% if secondary_inventory %}
+                        {% for inventory in secondary_inventory %}
+                            <tr>
+                                <td>
+                                    {{ inventory.firstname }} {{ inventory.lastname }}
+                                </td>
+                                <td class="fw-bold">${{ inventory.price }}</td>
+                                <td>{{ inventory.quantity }}</td>
+                                <td>
+                                    <form action="{{ url_for('carts.add_to_cart') }}" method="POST" class="d-flex">
+                                        <input name="quantity" type="number" min="1" max="{{ inventory.quantity }}" value="1" style="width: 75px;"/>
+                                        <input type="hidden" name="inventory_id" value="{{ inventory.id}}">
+                                        <input type="submit" class="add-button" value="&#43;" />
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="4" class="no-sellers-text">
+                                There are no other sellers for this product.
+                                {% if current_user.is_authenticated and current_user.is_seller and current_user.id|int != product_info.main_sid|int %}
+                                    Since you are a seller, you can click
+                                    <a href="{{ url_for('sellers.seller_inventory') }}">here</a>
+                                    to sell it!
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endif %}
                 </tbody>
             </table>
         </div>
     </div>
-</div>
-
-<br><br>
-
-<!-- Feedback Section -->
-{% if current_user.is_authenticated %}
-<h3>Your Review</h3>
-<div class="container">
-    {% if user_feedback and user_feedback|length > 0 %}
-    <!-- User has existing feedback - show link to edit -->
-    {% set existing = user_feedback[0] %}
-    <p>You have already submitted a review.</p>
-    <p>
-        <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">Edit
-            Your Review</a>
-    </p>
-    {% else %}
-    <!-- User doesn't have feedback - show link to submit -->
-    <p>
-        <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">Submit
-            a Review</a>
-    </p>
+    {% if is_more_inventory %}
+    <div class="concat-button-container">
+        <button class="more-pages-button" onclick="loadMoreSellers()" style="{% if not is_more_inventory %}display:none;{% endif %}">
+            Show More Sellers <span style="font-size:0.9rem;">▼</span>
+        </button>
+    </div>
     {% endif %}
-</div>
-<br><br>
+
+    <hr style="margin-right: 2rem; margin-left: 2rem">
+    <br>
+
+    <!-- All Reviews Section -->
+    <div class="review-container">
+        <div class="write-review-column">
+            <!-- Own review section -->
+            <div class="my-review-container">
+                {% if current_user.is_authenticated %}
+                    {% set user_review = user_feedback[0] if user_feedback and user_feedback|length > 0 else none %}
+                    <div class="review-title-text">
+                        Review This Product
+                    </div>
+                    <div>
+                        {% if user_review is none %}
+                            We want to hear from you!
+                            <a style="margin-top: 1rem;" href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">
+                                Submit a Review
+                            </a>
+                        {% else %}
+                            <div>
+                                You have already submitted a review!
+                            </div>
+                            <div>
+                                Click
+                                <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}">
+                                    here
+                                </a> to edit!
+                            </div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="review-title-text">
+                        Review This Product
+                    </div>
+                    <div>
+                        Please <a href="{{ url_for('users.login') }}">login</a> to submit a review!
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <!-- Display all reviews -->
+        <div id="reviews" class="review-list">
+            <div class="reviews-list-title">Reviews</div>
+            <!-- If revies exist, display -->
+            {% if feedback_form and feedback_form|length > 0 %}
+                {% for review in feedback_form %}
+                    <div class="review-item-container">
+                        <!-- Name -->
+                        <div class="review-name-text">
+                            {{review.firstname}}  {{review.lastname}}
+                        </div>
+                        <!-- Submitted date -->
+                        <div class="review-date-text">
+                            Reviewed on {{ review[5].strftime('%B %d, %Y') }}
+                        </div>
+                        <!-- Rating -->
+                        <div class="review-stars-text">
+                            {% for i in range(review[3]) %}
+                                ★
+                            {% endfor %}
+                            {% for i in range(5 - review[3]) %}
+                                ☆
+                            {% endfor %}
+                        </div>
+                        <!-- Review -->
+                        <div class="review-text">
+                            {{ review[4] if review[4] else 'No review text provided.' }}
+                        </div>
+                    </div>
+                {% endfor %}
+            <!-- Otherwise show no reviews text-->
+            {% else %}
+                <div>
+                    No reviews yet. Be the first to review this product!
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    <!-- Pagination for reviews -->
+    {% if is_more_feedback %}
+    <div class="concat-button-container">
+        <button class="more-pages-button" onclick="loadMoreReviews()" style="{% if not is_more_feedback %}display:none;{% endif %}">
+            Show More Reviews <span style="font-size:0.9rem;">▼</span>
+        </button>
+    </div>
+    {% endif %}
+
 {% else %}
-<p><a href="{{ url_for('users.login') }}">Log in</a> to submit a review!</p>
-<br><br>
+    <p>Product not found.</p>
 {% endif %}
 
-<!-- All Reviews Section -->
-<h3>All Reviews</h3>
-{% if feedback_form and feedback_form|length > 0 %}
-<div class="container">
-    <table class='table table-hover table-bordered'>
-        <thead class="thead-dark">
-            <tr>
-                <th scope="col">Rating</th>
-                <th scope="col">Review</th>
-                <th scope="col">Date Submitted</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for feedback in feedback_form %}
-            <tr>
-                <td>
-                    {% for i in range(feedback[3]) %}
-                    ★
-                    {% endfor %}
-                    {% for i in range(5 - feedback[3]) %}
-                    ☆
-                    {% endfor %}
-                    ({{ feedback[3] }}/5)
-                </td>
-                <td>{{ feedback[4] if feedback[4] else 'No review text provided.' }}</td>
-                <td>{{ feedback[5] }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
-{% else %}
-<p>No reviews yet. Be the first to review this product!</p>
-{% endif %}
+<br />
 
-{% else %}
-<p>Product not found.</p>
-{% endif %}
+<!-- Scripts -->
+<script>
+    let currentInventoryPage = {{ inventory_page }};
+    let currentFeedbackPage = {{ feedback_page }}
 
+    function loadMoreSellers() {
+        currentInventoryPage += 1;
+
+        fetch(`?inventory_page=${currentInventoryPage}&ajax=inventory`)
+            .then(r => r.json())
+            .then(data => {
+                let tbody = document.querySelector("#sellers tbody");
+
+                data.inventory_rows.forEach(inv => {
+                    const row = document.createElement("tr");
+                    row.innerHTML = `
+                        <td>${inv.firstname} ${inv.lastname}</td>
+                        <td class="fw-bold">$${inv.price}</td>
+                        <td>${inv.quantity}</td>
+                        <td>
+                            <form action="{{ url_for('carts.add_to_cart') }}" method="POST" class="d-flex">
+                                <input name="quantity" type="number" class="form-control form-control-sm"
+                                    min="1" max="${inv.quantity}" value="1" style="width:75px;" />
+                                <input type="hidden" name="inventory_id" value="${inv.id}" />
+                                <input type="submit" class="add-button" value="+" />
+                            </form>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                if (!data.is_more_inventory) {
+                    document.querySelector("button[onclick='loadMoreSellers()']").style.display = "none";
+                }
+            });
+    }
+
+    function loadMoreReviews() {
+        currentFeedbackPage += 1;
+
+        fetch(`?feedback_page=${currentFeedbackPage}&ajax=feedback`)
+            .then(r => r.json())
+            .then(data => {
+                let tbody = document.querySelector("#reviews");
+
+                data.feedback_rows.forEach(fb => {
+                    const row = document.createElement("div");
+                    row.classList.add("review-item-container");
+
+                    row.innerHTML = `
+                        <div class="review-name-text">
+                            ${fb.firstname} ${fb.lastname}
+                        </div>
+
+                        <div class="review-date-text">
+                            Reviewed on ${new Date(fb.time_submitted).toLocaleDateString("en-US", {
+                                year: "numeric",
+                                month: "long",
+                                day: "numeric"
+                            })}
+                        </div>
+
+                        <div class="review-stars-text">
+                            ${"★".repeat(fb.rating)}${"☆".repeat(5 - fb.rating)}
+                        </div>
+
+                        <div class="review-text">
+                            ${fb.review_text || "No review text provided."}
+                        </div>
+                    `;
+
+                    tbody.appendChild(row);
+                });
+
+                if (!data.is_more_feedback) {
+                    document.querySelector("button[onclick='loadMoreReviews()']").style.display = "none";
+                }
+            });
+    }
+</script>
 {% endblock %}
