@@ -1,3 +1,19 @@
+<!--
+  Template: edit_product.html
+  Purpose:
+    - Allows sellers to modify an existing product they originally created.
+    - Provides tag editing with constraints (max 5 tags, no commas, max 30 chars).
+    - Displays existing images and allows removal before uploading new ones.
+    - Ensures total image count never exceeds 4.
+    - Shows character counter for description (max 3000).
+    
+    Notes:
+    - Mirrors create_product.html for consistency.
+    - Only the creator of the product can access this page.
+    - Removing an existing image adds a hidden input so backend can delete it.
+    - New image previews are display-only until form submission.
+-->
+
 {% extends "base.html" %}
 
 {% block content %}
@@ -115,20 +131,22 @@
 </div>
 
 <script>
-  const descArea = document.getElementById("description");
-  const charCounter = document.getElementById("char-counter");
-  const images = document.getElementById("images");
-  const newPreview = document.getElementById("new-image-preview");
+  const descArea = document.getElementById("description"); // textarea for product description
+  const charCounter = document.getElementById("char-counter"); // live count of characters used
+  const images = document.getElementById("images"); // new image upload input
+  const newPreview = document.getElementById("new-image-preview"); // preview area for newly selected images
   // Track existing images count (before deletions)
   let existingCount = {{ product.image_links|length }};
+  // number of images already stored before editing begins
   let removedImages = [];
+  // list of filenames the user chooses to delete
 
   // TAG INPUT LOGIC
   const tagInput = document.getElementById("tag-input");
   const tagContainer = document.getElementById("tags-display");
   const hiddenTags = document.getElementById("tags");
 
-  let tagList = [];
+  let tagList = []; // list of active tags shown to user
 
   if (hiddenTags.value && hiddenTags.value.trim() !== "") {
       tagList = hiddenTags.value.split(",").map(t => t.trim()).filter(t => t.length > 0);
@@ -137,7 +155,7 @@
   function renderTags() {
       tagContainer.innerHTML = "";
       tagList.forEach((t, idx) => {
-          const chip = document.createElement("span");
+          const chip = document.createElement("span"); // visual tag bubble for display
           chip.textContent = t;
           chip.style = `
             background:#e0e0e0; 
@@ -152,7 +170,7 @@
           const x = document.createElement("span");
           x.textContent = "×";
           x.style = "cursor:pointer; font-weight:bold;";
-          x.onclick = () => {
+          x.onclick = () => { // remove tag from UI + hidden input
               tagList.splice(idx, 1);
               updateHidden();
               renderTags();
@@ -172,23 +190,23 @@
           e.preventDefault();
           const value = tagInput.value.trim();
 
-          if (value.length > 30) {
+          if (value.length > 30) { // enforce max 30 chars
               alert("Tags must be 30 characters or fewer");
               return;
           }
 
-          if (value.includes(',')) {
+          if (value.includes(',')) { // tags cannot contain commas
               alert("Tags cannot include commas");
               return;
           }
 
-          if (tagList.length >= 5) {
+          if (tagList.length >= 5) { // enforce 5 tag limit
               alert("You can only add up to 5 tags.");
               tagInput.value = "";
               return;
           }
 
-          if (value.length > 0 && !tagList.includes(value)) {
+          if (value.length > 0 && !tagList.includes(value)) { // unique + non-empty requirement
               tagList.push(value);
               tagInput.value = "";
               updateHidden();
@@ -199,7 +217,7 @@
 
   // updates the character counter for description
   function updateCharCount() {
-      charCounter.textContent = descArea.value.length;
+      charCounter.textContent = descArea.value.length; // update counter
   }
 
   // checks if images is <= 4 (max)
@@ -209,7 +227,7 @@
 
       if (currentExisting + newCount > 4) {
           alert("You can only have up to 4 total images.");
-          images.value = ""; // reset selection
+          images.value = ""; // reset file input: selection exceeded 4-image maximum
           newPreview.innerHTML = ""; // clear previews
       }
   }
@@ -221,11 +239,11 @@
 
       files.forEach((file) => {
           const reader = new FileReader();
-          reader.onload = (e) => {
+          reader.onload = (e) => { // load selected file and show preview
               const imgBox = document.createElement("div");
               imgBox.style = "position:relative; display:flex; flex-direction:column; align-items:center;";
 
-              const img = document.createElement("img");
+              const img = document.createElement("img"); // preview thumbnail
               img.src = e.target.result;
               img.style = "width:120px; height:120px; object-fit:cover; border-radius:6px; border:1px solid #ccc;";
 
@@ -236,17 +254,18 @@
       });
   }
 
-  images.addEventListener("change", () => {
+  images.addEventListener("change", () => { // validate + preview new images
       checkImageCount();
       renderNewPreviews();
   });
-  descArea.addEventListener("input", updateCharCount);
+  descArea.addEventListener("input", updateCharCount); // update remaining character count
 
   // initial renders
   renderTags();
   updateCharCount();
 
-  // Real-time image removal
+  // Called when user clicks "×" on an existing stored image.
+  // Tracks deletion and creates hidden inputs for backend to process removals.
   function removeExistingImage(filename) {
       removedImages.push(filename);
       // Update count when removing an existing image

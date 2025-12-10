@@ -3,6 +3,20 @@ import math
 from werkzeug.utils import secure_filename
 import os
 
+"""
+Model: Product
+Purpose:
+    - Represents product entities and handles all database interactions related
+      to products, categories, images, tags, pricing, and inventory.
+    - Provides search, filtering, image management, tag management, creation,
+      and update operations.
+    - Contains SQL helpers used by route handlers and templates.
+
+Notes:
+    - This class abstracts DB queries and ensures consistent product hydration
+      (images, tags, inventory price, review data).
+"""
+
 class Product:
     def __init__(
         self, id, name, price=None,
@@ -32,11 +46,36 @@ class Product:
         self.tags = tags or []
 
     @staticmethod
+    def _base_select():
+        # Shared SELECT/JOIN clause used by many queries to avoid duplication
+        return """
+            SELECT
+                Products.id,
+                Products.name AS name,
+                Inventory.price AS price,
+                Inventory.quantity AS quantity,
+                Categories.name as category_name,
+                Categories.id as category_id,
+                description,
+                main_sid,
+                Inventory.id AS inventory_id,
+                review_count,
+                review_score
+            FROM Products
+            LEFT JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.id = Inventory.pid
+                                AND Products.main_sid = Inventory.sid
+        """
+
+    @staticmethod
     def _add_images_and_rows(rows):
-        """Attach ordered image links and tags for each product row."""
+        """Attach ordered image links and tags for each product row.
+           Used after any base SELECT to fully hydrate the Product object.
+        """
         result = []
         for row in rows:
             pid = row[0]
+            # Fetch ordered image links for this product
             image_links = app.db.execute(
                 """
                 SELECT image_link
@@ -47,6 +86,7 @@ class Product:
                 pid=pid,
             )
             image_links = [r[0] for r in image_links]
+            # Fetch all associated tag strings for this product
             tags_list = app.db.execute(
                 """
                 SELECT tag_name FROM ProductTags WHERE pid = :pid
@@ -62,21 +102,27 @@ class Product:
         """ Internal method to generally create filtering clauses and params """
         where_clause_additions = ''
         where_params = {}
+        # Build WHERE clause components based on dynamic filters
+        # Minimum price filter
         if 'min_price' in filters and filters['min_price']:
             where_clause_additions += " AND Inventory.price >= :min_price"
             where_params['min_price'] = float(filters['min_price'])
+        # Maximum price filter
         if 'max_price' in filters and filters['max_price']:
             where_clause_additions += " AND Inventory.price <=:max_price"
             where_params['max_price'] = float(filters['max_price'])
+        # Minimum average rating filter
         if 'reviews' in filters and filters['reviews']:
             where_clause_additions += (  
                 " AND review_count > 0 "
                 " AND (review_score::float / review_count) >= :reviews"
             )
             where_params['reviews'] = float(filters['reviews'])
+        # Minimum total number of reviews
         if 'review_count' in filters and filters['review_count']:
             where_clause_additions += " AND review_count > :review_count"
             where_params['review_count'] = int(filters['review_count'])
+        # Tag-based filtering (products having any of the selected tags)
         if 'tags' in filters and filters['tags']:
             tags = filters['tags']
             where_clause_additions += " AND Products.id IN ("
@@ -97,25 +143,7 @@ class Product:
         Retrieve a single product by ID including its images and metadata.
         """
         rows = app.db.execute(
-            """
-            SELECT
-                Products.id,
-                Products.name AS name,
-                Inventory.price AS price,
-                Inventory.quantity AS quantity,
-                Categories.name as category_name,
-                Categories.id as category_id,
-                description,
-                main_sid,
-                Inventory.id AS inventory_id,
-                review_count,
-                review_score
-            FROM Products
-            LEFT JOIN Categories ON Products.cid = Categories.id
-            LEFT JOIN Inventory ON Products.id = Inventory.pid
-                                AND Products.main_sid = Inventory.sid
-            WHERE Products.id = :id
-            """,
+            Product._base_select() + " WHERE Products.id = :id",
             id=id
         )
         products = Product._add_images_and_rows(rows)
@@ -127,25 +155,7 @@ class Product:
         Retrieve all products.
         """
         rows = app.db.execute(
-            """
-            SELECT
-                Products.id,
-                Products.name AS name,
-                Inventory.price AS price,
-                Inventory.quantity AS quantity,
-                Categories.name as category_name,
-                Categories.id as category_id,
-                description,
-                main_sid,
-                Inventory.id AS inventory_id,
-                review_count,
-                review_score
-            FROM Products
-            LEFT JOIN Categories ON Products.cid = Categories.id
-            LEFT JOIN Inventory ON Products.id = Inventory.pid
-                                AND Products.main_sid = Inventory.sid
-            ORDER BY Products.name
-            """,
+            Product._base_select() + " ORDER BY Products.name",
         )
         return Product._add_images_and_rows(rows)
 
@@ -155,26 +165,7 @@ class Product:
         Retrieve all products.
         """
         rows = app.db.execute(
-            """
-            SELECT
-                Products.id,
-                Products.name AS name,
-                Inventory.price AS price,
-                Inventory.quantity AS quantity,
-                Categories.name as category_name,
-                Categories.id as category_id,
-                description,
-                main_sid,
-                Inventory.id AS inventory_id,
-                review_count,
-                review_score
-            FROM Products
-            LEFT JOIN Categories ON Products.cid = Categories.id
-            LEFT JOIN Inventory ON Products.id = Inventory.pid
-                                AND Products.main_sid = Inventory.sid
-            WHERE Inventory.quantity > 0
-            ORDER BY Products.name
-            """
+            Product._base_select() + " WHERE Inventory.quantity > 0 ORDER BY Products.name"
         )
         return Product._add_images_and_rows(rows)
 
@@ -206,6 +197,7 @@ class Product:
             case _:
                 order_clause = 'ORDER BY Products.name'
 
+        # Wrap search term for ILIKE matching
         formatted_search = f"%{search}%"
 
         # Determine offset
@@ -216,31 +208,14 @@ class Product:
         where_obj = Product._create_filter_components(filters)
         where_clause_additions = where_obj["clause"]
         where_params = where_obj["params"]
-        
+        # Run full search query with filters, pagination, and sorting
         rows = app.db.execute(
-            f"""
-            SELECT
-                Products.id,
-                Products.name AS name,
-                Inventory.price AS price,
-                Inventory.quantity AS quantity,
-                Categories.name as category_name,
-                Categories.id as category_id,
-                description,
-                main_sid,
-                Inventory.id AS inventory_id,
-                review_count,
-                review_score
-            FROM Products
-            LEFT JOIN Categories ON Products.cid = Categories.id
-            LEFT JOIN Inventory ON Products.id = Inventory.pid
-                                AND Products.main_sid = Inventory.sid
+            f"""{Product._base_select()}
             WHERE (Products.name ILIKE :search OR Products.description ILIKE :search)
                 AND (:cid is NULL  OR Products.cid = :cid)
                 {where_clause_additions}
             {order_clause}
             LIMIT :limit OFFSET :offset
-
             """,
             search=formatted_search,
             cid=search_cid,
@@ -303,15 +278,15 @@ class Product:
 
         formatted_search = f"%{search}%"
 
+        # Count total matches (used for pagination calculations)
         total = app.db.execute(
             f"""
             SELECT COUNT(*)
-            FROM Products
-            LEFT JOIN Categories ON Products.cid = Categories.id
-            LEFT JOIN Inventory ON Products.id = Inventory.pid
-                                AND Products.main_sid = Inventory.sid
-            WHERE (Products.name ILIKE :search OR Products.description ILIKE :search)
-                AND (:cid is NULL  OR Products.cid = :cid)
+            FROM (
+                {Product._base_select()} 
+            ) AS Base
+            WHERE (name ILIKE :search OR description ILIKE :search)
+                AND (:cid is NULL  OR category_id = :cid)
                 {where_clause_additions}
             """,
             search=formatted_search,
@@ -343,7 +318,7 @@ class Product:
         if len(tags) > 5:
             raise ValueError("Must have less less than 6 tags")
 
-        # 1. Insert product
+        # 1. Insert base product information
         row = app.db.execute(
             """
             INSERT INTO Products (name, description, cid, main_sid)
@@ -357,7 +332,7 @@ class Product:
         )
         new_id = row[0][0]
 
-        # 2. Save uploaded images to filesystem + DB
+        # Save uploaded images to filesystem
         UPLOAD_FOLDER = os.path.join(app.root_path, "static", "product-images")
         saved_filenames = []
 
@@ -379,7 +354,7 @@ class Product:
                 i=i
             )
 
-        # 4. Insert tags
+        # Insert product tags
         for tag in tags:
             app.db.execute(
                 """
@@ -390,7 +365,7 @@ class Product:
                 name=tag
             )
 
-        # 5. Insert initial inventory
+        # Insert initial seller inventory entry
         app.db.execute(
             """
             INSERT INTO Inventory (sid, pid, quantity, price)
@@ -436,10 +411,10 @@ class Product:
         if len(tags) > 5:
             raise ValueError("Must have less less than 6 tags")
 
-        # Get existing images that will remain after deletion
+        # Determine which existing images remain after deletions
         existing_remaining = [img for img in product.image_links if img not in delete_images]
 
-        # Count new uploaded images
+        # Count number of newly uploaded images
         new_upload_count = sum(1 for img in image_urls if img and img.filename)
 
         # Validate combined total
@@ -467,6 +442,7 @@ class Product:
         if not updates:
             return product
 
+        # Apply text field updates (name, description, category, seller)
         app.db.execute(
             f"""
             UPDATE Products
@@ -509,7 +485,7 @@ class Product:
         if len(final_images) < 1 or len(final_images) > 4:
             raise ValueError("Total images must be between 1 and 4")
 
-        # 4. Replace DB image rows
+        # Replace all existing ProductImages entries with new order
         app.db.execute(
             """
             DELETE FROM ProductImages
@@ -529,7 +505,7 @@ class Product:
                 i=i
             )
 
-        # Replace tags
+        # Replace all tags for this product
         app.db.execute(
             """
             DELETE FROM ProductTags

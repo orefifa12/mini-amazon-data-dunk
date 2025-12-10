@@ -1,3 +1,18 @@
+<!--
+  Template: product_page.html
+  Purpose:
+    - Renders full product detail view including images, seller info, pricing,
+      inventory, tags, category, description, and all reviews.
+    - Supports dynamic image switching, paginated seller listings, and paginated reviews.
+    - Provides add‑to‑cart and add‑to‑wishlist functionality for main and secondary sellers.
+
+  Notes:
+    - Secondary seller table paginates via AJAX ("load more sellers").
+    - Reviews list also paginates via AJAX ("load more reviews").
+    - Main seller is determined server‑side via product_info.main_sid.
+    - Thumbnail selection updates the main image visually without reloading the page.
+-->
+
 {% extends "base.html" %}
 
 {% block content %}
@@ -29,9 +44,10 @@
                             {% endfor %}
                         </div>
                         <script>
+                            // Swap main display image when user selects a thumbnail
                             function changeImage(imageLink) {
                                 document.getElementById('productImage').src = '/static/product-images/' + imageLink;
-                                // Update thumbnail borders
+                                // Reset all thumbnail borders before highlighting the active one
                                 document.querySelectorAll('[onclick^="changeImage"]').forEach(img => {
                                     img.style.borderColor = '#ddd';
                                 });
@@ -318,6 +334,7 @@
     let currentInventoryPage = {{ inventory_page }};
     let currentFeedbackPage = {{ feedback_page }}
 
+    // Load additional sellers via AJAX pagination (triggered by "Show More Sellers")
     function loadMoreSellers() {
         currentInventoryPage += 1;
 
@@ -325,7 +342,7 @@
             .then(r => r.json())
             .then(data => {
                 let tbody = document.querySelector("#sellers tbody");
-
+                // Append each additional seller row to the existing table
                 data.inventory_rows.forEach(inv => {
                     const row = document.createElement("tr");
                     row.innerHTML = `
@@ -344,12 +361,14 @@
                     tbody.appendChild(row);
                 });
 
+                // Hide button once no more seller pages remain
                 if (!data.is_more_inventory) {
                     document.querySelector("button[onclick='loadMoreSellers()']").style.display = "none";
                 }
             });
     }
 
+    // Load additional product reviews via AJAX pagination
     function loadMoreReviews() {
         currentFeedbackPage += 1;
 
@@ -357,7 +376,7 @@
             .then(r => r.json())
             .then(data => {
                 let tbody = document.querySelector("#reviews");
-
+                // Create and append each new review block
                 data.feedback_rows.forEach(fb => {
                     const row = document.createElement("div");
                     row.classList.add("review-item-container");
@@ -387,6 +406,7 @@
                     tbody.appendChild(row);
                 });
 
+                // Hide the button when no more review pages are available
                 if (!data.is_more_feedback) {
                     document.querySelector("button[onclick='loadMoreReviews()']").style.display = "none";
                 }

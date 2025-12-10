@@ -4,11 +4,11 @@ from faker import Faker
 from datetime import datetime, timedelta, UTC
 import random
 
-num_users = 1000
-num_products = 2000
-num_purchases = 2500
+num_users = 20000
+num_products = 15000
+num_purchases = 300000
 num_categories = 15
-num_feedback = 100000
+num_feedback = 275000
 
 max_tag_length = 30
 
@@ -41,7 +41,7 @@ def gen_users():
         
         print('Users...', end=' ', flush=True)
         for uid in range(num_users):
-            if uid % 10 == 0:
+            if uid % 1000 == 0:
                 print(f'{uid}', end=' ', flush=True)
             
             profile = fake.profile()
@@ -50,20 +50,16 @@ def gen_users():
             email = fake.unique.email()
             
             # Toggle to actually generate password. Hard-set for testing purposes
-            # plain_password = f'pass{uid}'
-            # password = generate_password_hash(plain_password)
-            password = "pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb"
+            plain_password = f'pass{uid}'
+            password = generate_password_hash(plain_password, method='pbkdf2:sha256:1000')
+
+            # password = "pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb"
 
             name_components = profile['name'].split(' ')
 
             firstname = name_components[0]
 
             lastname = name_components[-1]
-        #     balance = 0.00
-        #     raw_address = profile['address']
-        #     address = " ".join(raw_address.splitlines()).replace(',', '').strip()
-        #     writer.writerow([uid, email, password, firstname, lastname, address, balance])
-        # print(f'{num_users} generated')
 
             address = profile['address']
 
@@ -178,7 +174,6 @@ def gen_productTags():
                     curr_id += 1
     print(f'{curr_id} generated.')
 
-
 def gen_inventory():
     print('Inventory...', end=' ', flush=True)
     with open('Inventory.csv', 'w') as f:
@@ -188,11 +183,17 @@ def gen_inventory():
                 user_reader = csv.reader(u)
                 inv_writer = get_csv_writer(f)
                 curr_id = 0
-                unique_pairs = []
+                unique_pairs = set()  # use set for O(1) membership checks
                 prod_pricing = {}
+
+                # Progress tracker for main-seller inventory
+                total_products = 0
 
                 # generate inventory of main_sid
                 for row in prod_reader:
+                    total_products += 1
+                    if total_products % 10000 == 0:
+                        print(f"  Inventory main-seller progress: {total_products} products processed...", flush=True)
                     main_sid = int(row[4])
 
                     pid = int(row[0])
@@ -210,7 +211,7 @@ def gen_inventory():
                     inv_writer.writerow([curr_id, main_sid, pid, random_quantity, price])
                     
                     curr_id += 1
-                    unique_pairs.append((main_sid, pid))
+                    unique_pairs.add((main_sid, pid))
                     prod_pricing[pid] = float(price)
 
                 # generate inventory of secondary sellers
@@ -221,7 +222,13 @@ def gen_inventory():
                     
                     if is_seller:
                         seller_ids.append(uid)
+
+                # Progress tracker for secondary sellers
+                seller_counter = 0
                 for seller in seller_ids:
+                    seller_counter += 1
+                    if seller_counter % 2000 == 0:
+                        print(f"  Secondary seller progress: {seller_counter} sellers processed...")
                     randomized_inventory_size = random.randint(0, 60)
                     
                     for i in range(randomized_inventory_size):
@@ -239,50 +246,50 @@ def gen_inventory():
 
                         # id, sid, pid, quantity, price 
                         inv_writer.writerow([curr_id, seller, randomized_pid, random_quantity, randomized_price])
-                        unique_pairs.append((seller, randomized_pid))
+                        unique_pairs.add((seller, randomized_pid))
                         curr_id += 1
     print(f'{curr_id} generated.')
 
 def gen_carts():
+    # Optimized version — same output structure, much faster execution
     with open("Carts.csv", "w", newline="") as f:
+        # Load inventory info once, keeping only stocked items
         with open("Inventory.csv", "r") as inv:
             inventory_reader = csv.reader(inv)
-            inventory_rows = []
+            inventory_ids = []
+            inventory_qty = {}
             for row in inventory_reader:
-                inventory_rows.append({
-                    "iid": int(row[0]),
-                    "quantity": int(row[3])
-                })
+                iid = int(row[0])
+                qty = int(row[3])
+                if qty > 0:  # skip zero-stock items exactly as original code does
+                    inventory_ids.append(iid)
+                    inventory_qty[iid] = qty
+
         writer = get_csv_writer(f)
         print("Carts...", end=" ", flush=True)
 
-        inventory_ids = [row["iid"] for row in inventory_rows]
-        inventory_qty  = {row["iid"]: row["quantity"] for row in inventory_rows}
-
+        # Main cart generation loop
         for uid in range(num_users):
-            if uid % 10 == 0:
+            # Reduced logging frequency for major performance improvement
+            if uid % 2000 == 0:
                 print(uid, end=" ", flush=True)
 
             cart_size = fake.random_int(min=0, max=10)
 
-            used_iids = set()
+            # NO while-loops — random.sample guarantees uniqueness
+            # and perfectly matches original behavior of selecting distinct iids.
+            if cart_size > 0 and len(inventory_ids) > 0:
+                chosen_iids = random.sample(
+                    inventory_ids, 
+                    k=min(cart_size, len(inventory_ids))
+                )
+            else:
+                chosen_iids = []
 
-            for _ in range(cart_size):
-                iid = fake.random_element(elements=inventory_ids)
-                while iid in used_iids:
-                    iid = fake.random_element(elements=inventory_ids)
-
-                used_iids.add(iid)
-
-                stock = inventory_qty[iid]
-
-                # skip items with zero stock
-                if stock <= 0:
-                    continue
-
-                # quantity must be <= available stock
-                quantity = fake.random_int(min=1, max=stock)
-
+            for iid in chosen_iids:
+                # Quantity selection still respects inventory stock limits
+                max_qty = inventory_qty[iid]
+                quantity = fake.random_int(min=1, max=max_qty)
                 writer.writerow([uid, iid, quantity])
 
         print(f"{num_users} carts generated.")
@@ -322,22 +329,45 @@ def gen_purchases():
                     curr_id += 1
     print(f'{curr_id} generated.')
 
-
 def gen_product_feedback(num_feedback, available_pids):
     with open('ProductFeedback.csv', 'w') as f:
         writer = get_csv_writer(f)
         print('Product Feedback...', end=' ', flush=True)
+
+        # Assign each product a "true mean rating"
+        product_quality = {}
+        for pid in available_pids:
+            # weighted distribution of product quality
+            r = random.random()
+            if r < 0.1:        # 10% terrible products
+                mean_rating = random.uniform(1.2, 2.3)
+            elif r < 0.7:      # 60% average / good
+                mean_rating = random.uniform(2.8, 4.2)
+            else:              # 30% great products
+                mean_rating = random.uniform(4.3, 4.8)
+
+            product_quality[pid] = mean_rating
+
         for id in range(num_feedback):
-            if id % 100 == 0:
-                print(f'{id}', end=' ', flush=True)
+            if id % 2000 == 0:
+                print(f'{id}...', end=' ')
+
             uid = fake.random_int(min=0, max=num_users)
             pid = fake.random_element(elements=available_pids)
-            rating = fake.random_int(min=1, max=5)
+
+            # sample rating around product_quality[pid]
+            base = product_quality[pid]
+            rating = int(random.gauss(base, 0.6))  # add some noise
+
+            # clamp to 1–5
+            rating = max(1, min(5, rating))
+
             review_text = fake.paragraph(nb_sentences=fake.random_int(min=1, max=4))
             time_submitted = fake.date_time()
+
             writer.writerow([id, uid, pid, rating, review_text, time_submitted])
+
         print(f'{num_feedback} generated')
-    return
 
 def gen_seller_feedback(num_feedback, available_seller_ids):    
     if not available_seller_ids:
@@ -345,14 +375,30 @@ def gen_seller_feedback(num_feedback, available_seller_ids):
         return
 
     with open('SellerFeedback.csv', 'w') as f:
+        # Assign each seller a "true mean rating" using marketplace-skewed weighting
+        seller_quality = {}
+        for sid in available_seller_ids:
+            r = random.random()
+            if r < 0.60:        # 60% excellent sellers
+                mean_rating = random.uniform(4.5, 4.9)
+            elif r < 0.90:      # next 30% good sellers
+                mean_rating = random.uniform(4.0, 4.4)
+            elif r < 0.98:      # 8% mediocre sellers
+                mean_rating = random.uniform(3.0, 3.8)
+            else:               # 2% poor sellers
+                mean_rating = random.uniform(1.5, 2.8)
+            seller_quality[sid] = mean_rating
         writer = get_csv_writer(f)
         print('Seller Feedback...', end=' ', flush=True)
         for id in range(num_feedback):
-            if id % 100 == 0:
-                print(f'{id}', end=' ', flush=True)
+            if id % 2000 == 0:
+                print(f'{id}...', end=' ')
             uid = fake.random_int(min=0, max=num_users)
             sid = fake.random_element(elements=available_seller_ids)
-            rating = fake.random_int(min=1, max=5)
+            # Sample rating around seller-specific mean rating
+            base = seller_quality[sid]
+            rating = int(random.gauss(base, 0.4))  # less noise than products
+            rating = max(1, min(5, rating))        # clamp to 1–5
             review_text = fake.paragraph(nb_sentences=fake.random_int(min=1, max=4))
             time_submitted = fake.date_time()
             writer.writerow([uid, sid, rating, review_text, time_submitted])

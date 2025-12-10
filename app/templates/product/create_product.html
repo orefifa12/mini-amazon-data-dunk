@@ -1,3 +1,18 @@
+<!--
+  Template: create_product.html
+  Purpose:
+    - Provides the UI for sellers to create a new product listing.
+    - Handles client-side tag entry with constraints (max 5 tags, no commas, max 30 chars each).
+    - Implements live image preview using FileReader (display-only, no upload until submit).
+    - Validates image count (max 4).
+    - Includes character counter for product description (max 3000).
+  
+  Notes:
+    - Similar/sharing parts with edit_product.html for consistency.
+    - Only the product creator can edit product details after creation.
+    - Other sellers may still list this product in inventory with their own pricing.
+-->
+    
 {% extends "base.html" %}
 
 {% block content %}
@@ -61,6 +76,9 @@
             
             <div class="form-group">
               <label for="images">Photos</label>
+              <div id="new-image-preview" 
+                   style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.5rem; margin-bottom:0.5rem;">
+              </div>
               <input class="form-control" id="images" name="images" type="file" accept="image/*" multiple>
               <small class="form-text text-muted">Up to 4 photos</small>
             </div>
@@ -88,21 +106,22 @@
 </div>
 
 <script>
-  const descArea = document.getElementById("description");
-  const charCounter = document.getElementById("char-counter");
-  const images = document.getElementById("images");
+  const descArea = document.getElementById("description");  // textarea for product description
+  const charCounter = document.getElementById("char-counter"); // live character counter display
+  const images = document.getElementById("images"); // file input element for uploading images
+  const newPreview = document.getElementById("new-image-preview"); // container where previews will appear
 
 
   // TAG INPUT LOGIC
   const tagInput = document.getElementById("tag-input");
   const tagContainer = document.getElementById("tags-display");
   const hiddenTags = document.getElementById("tags");
-  let tagList = [];
+  let tagList = []; // holds currently added tags
 
   function renderTags() {
       tagContainer.innerHTML = "";
       tagList.forEach((t, idx) => {
-          const chip = document.createElement("span");
+          const chip = document.createElement("span"); // visual tag bubble
           chip.textContent = t;
           chip.style = `
             background:#e0e0e0; 
@@ -117,7 +136,7 @@
           const x = document.createElement("span");
           x.textContent = "×";
           x.style = "cursor:pointer; font-weight:bold;";
-          x.onclick = () => {
+          x.onclick = () => { // clicking "x" removes the tag
               tagList.splice(idx, 1);
               updateHidden();
               renderTags();
@@ -137,23 +156,23 @@
         e.preventDefault();
         const value = tagInput.value.trim();
 
-        if (value.length > 30) {
+        if (value.length > 30) { // max length restriction
           alert("Tags must be 30 characters or fewer")
           return;
         }
 
-        if (value.includes(',')) {
+        if (value.includes(',')) { // commas not allowed
           alert("Tags cannot include commas")
           return;
         }
 
-        if (tagList.length >= 5) {
+        if (tagList.length >= 5) { // enforce max 5 tags
             alert("You can only add up to 5 tags.");
             tagInput.value = "";
             return;
         }
 
-        if (value.length > 0 && !tagList.includes(value)) {
+        if (value.length > 0 && !tagList.includes(value)) { // add tag only if non-empty and unique
             tagList.push(value);
             tagInput.value = "";
             updateHidden();
@@ -164,20 +183,43 @@
 
   // updates the character counter for description
   function updateCharCount() {
-      charCounter.textContent = descArea.value.length;
+      charCounter.textContent = descArea.value.length; // live update of character usage
   }
 
   // checks if images is <= 4 (max)
   function checkImageCount() {
     if (images.files.length > 4) {
       alert("You can only upload up to 4 images.");
-        images.value = ""; // reset selection
+        images.value = ""; // reset selection (too many images selected)
     }
   }
 
+  function renderNewPreviews() {
+      newPreview.innerHTML = "";
+      const files = Array.from(images.files);
 
-  images.addEventListener("change", checkImageCount);
-  descArea.addEventListener("input", updateCharCount);
+      files.forEach((file) => {
+          const reader = new FileReader();
+          reader.onload = (e) => { // convert file to previewable image
+              const imgBox = document.createElement("div");
+              imgBox.style = "display:flex; flex-direction:column; align-items:center;";
+
+              const img = document.createElement("img"); // preview thumbnail element
+              img.src = e.target.result;
+              img.style = "width:120px; height:120px; object-fit:cover; border-radius:6px; border:1px solid #ccc;";
+
+              imgBox.appendChild(img);
+              newPreview.appendChild(imgBox);
+          };
+          reader.readAsDataURL(file);
+      });
+  }
+
+  images.addEventListener("change", () => { // when user selects images, validate + preview
+      checkImageCount();
+      renderNewPreviews();
+  });
+  descArea.addEventListener("input", updateCharCount); // update description counter as user types
   updateCharCount();
 </script>
 {% endblock %}
