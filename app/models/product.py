@@ -58,6 +58,40 @@ class Product:
         return result
 
     @staticmethod
+    def _create_filter_components(filters):
+        """ Internal method to generally create filtering clauses and params """
+        where_clause_additions = ''
+        where_params = {}
+        if 'min_price' in filters and filters['min_price']:
+            where_clause_additions += " AND Inventory.price >= :min_price"
+            where_params['min_price'] = float(filters['min_price'])
+        if 'max_price' in filters and filters['max_price']:
+            where_clause_additions += " AND Inventory.price <=:max_price"
+            where_params['max_price'] = float(filters['max_price'])
+        if 'reviews' in filters and filters['reviews']:
+            where_clause_additions += (  
+                " AND review_count > 0 "
+                " AND (review_score::float / review_count) >= :reviews"
+            )
+            where_params['reviews'] = float(filters['reviews'])
+        if 'review_count' in filters and filters['review_count']:
+            where_clause_additions += " AND review_count > :review_count"
+            where_params['review_count'] = int(filters['review_count'])
+        if 'tags' in filters and filters['tags']:
+            tags = filters['tags']
+            where_clause_additions += " AND Products.id IN ("
+            where_clause_additions += """
+                    SELECT pid FROM ProductTags
+                    WHERE tag_name IN :tag_list
+                )
+            """
+            where_params['tag_list'] = tuple(tags)
+        return {
+            "clause": where_clause_additions,
+            "params": where_params
+        }
+
+    @staticmethod
     def get(id):
         """
         Retrieve a single product by ID including its images and metadata.
@@ -145,7 +179,7 @@ class Product:
         return Product._add_images_and_rows(rows)
 
     @staticmethod
-    def search(search, search_cid='All', sortby='alphabetical', page=1):
+    def search(search, search_cid='All', sortby='alphabetical', page=1, filters={}):
         """
         Search by product name (case-insensitive).
         """
@@ -178,6 +212,11 @@ class Product:
         offset = (page - 1) * 50
         limit = 50
 
+        # Determine filters
+        where_obj = Product._create_filter_components(filters)
+        where_clause_additions = where_obj["clause"]
+        where_params = where_obj["params"]
+        
         rows = app.db.execute(
             f"""
             SELECT
@@ -197,7 +236,8 @@ class Product:
             LEFT JOIN Inventory ON Products.id = Inventory.pid
                                 AND Products.main_sid = Inventory.sid
             WHERE (Products.name ILIKE :search OR Products.description ILIKE :search)
-                AND (:cid is NULL  OR Products.cid = :cid) 
+                AND (:cid is NULL  OR Products.cid = :cid)
+                {where_clause_additions}
             {order_clause}
             LIMIT :limit OFFSET :offset
 
@@ -205,7 +245,8 @@ class Product:
             search=formatted_search,
             cid=search_cid,
             limit=limit,
-            offset=offset
+            offset=offset,
+            **where_params
         )
         return Product._add_images_and_rows(rows)
 
@@ -248,24 +289,34 @@ class Product:
         ]
     
     @staticmethod
-    def get_total_product_count(search, search_cid="All"):
+    def get_total_product_count(search, search_cid="All", filters={}):
         # determine the category
         if search_cid in (None, "", "All"):
             search_cid = None
         else:
             search_cid = int(search_cid)
         
+        # Get filters
+        where = Product._create_filter_components(filters)
+        where_clause_additions = where['clause']
+        where_params = where["params"]
+
         formatted_search = f"%{search}%"
 
         total = app.db.execute(
-            """
+            f"""
             SELECT COUNT(*)
             FROM Products
+            LEFT JOIN Categories ON Products.cid = Categories.id
+            LEFT JOIN Inventory ON Products.id = Inventory.pid
+                                AND Products.main_sid = Inventory.sid
             WHERE (Products.name ILIKE :search OR Products.description ILIKE :search)
                 AND (:cid is NULL  OR Products.cid = :cid)
+                {where_clause_additions}
             """,
             search=formatted_search,
-            cid=search_cid
+            cid=search_cid,
+            **where_params
         )[0][0]
 
         return total
@@ -425,4 +476,19 @@ class Product:
             """,
             pid=pid,
         )
+        return rows
+    
+    @staticmethod
+    def get_tags_by_search(search = ''):
+        """ Get all tags for products. """
+        rows = app.db.execute(
+            """
+            SELECT DISTINCT tag_name
+            FROM ProductTags
+            WHERE tag_name ILIKE :q
+            LIMIT 10
+            """,
+            q=f"%{search}%"
+        )
+
         return rows
