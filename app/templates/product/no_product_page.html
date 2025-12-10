@@ -1,3 +1,16 @@
+<!--
+  Template: no_product_page.html
+  Purpose:
+    - Displayed when a product search yields zero results.
+    - Shows a friendly message and themed image.
+    - If the user is a seller, provides a direct link to create a new product
+      related to the searched term.
+  
+  Notes:
+    - This template is lightweight but important for user experience consistency.
+    - It appears in all search contexts where no products match filters.
+-->
+
 {% extends "base.html" %}
 
 {% block content %}
@@ -5,13 +18,17 @@
 <br><br>
 
 <div style="font-size: 2rem; display:flex; flex-direction: column; align-items: center; justify-content: center;">
+  <!-- Main container for the "no results" message and themed visual -->
+  <!-- Friendly visual indicating no products matched the search -->
   <img
     style="width: 10rem; aspect-ratio: 1/1;"
     src="../../static/sad_basketball.png"
   />
+  <!-- Display the user's search term to reinforce context -->
   <div>
     Hmmm... no results for <strong>"{{ search }}"</strong> were found.
   </div>
+  <!-- If logged-in user is a seller, offer a shortcut to create a relevant product -->
   {% if current_user.is_authenticated and current_user.is_seller %}
     <div style="font-size: 1rem; margin-top: 0.25rem;">
       Since you are a seller, you can click

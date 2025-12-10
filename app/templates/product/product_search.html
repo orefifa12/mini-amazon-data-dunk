@@ -1,3 +1,16 @@
+<!--
+  Template: product_search.html
+  Purpose:
+    - Displays product search results with sorting, filtering, pagination, and tag-based refinement.
+    - Provides dynamic tag autocomplete powered by backend search.
+    - Shows product cards with rating, price, and inventory-based add-to-cart logic.
+
+  Notes:
+    - Filtering and sorting preserve state across pagination using hidden inputs.
+    - Tag filters allow multiple selections and dynamically update UI chips.
+    - Autocomplete dropdown hides automatically when user clicks outside or loses focus.
+-->
+
 {% extends "base.html" %}
 
 {% block content %}
@@ -223,7 +236,7 @@
         
             <!-- Add to Cart based on quantity -->
             <div style="font-size: 0.9rem; margin-bottom: 0.5rem; margin-top: 0.5rem;">
-              <form action="{{ url_for('carts.add_to_cart') }}" method="POST">
+              <form class="ajax-add-to-cart" action="{{ url_for('carts.add_to_cart') }}" method="POST">
                 {% if product.quantity > 0 %}
                   <input type="hidden" name="inventory_id" value="{{ product.inventory_id }}">
                   <button
@@ -257,7 +270,7 @@
       {% endfor %}
     </div>
   {% else %}
-    <div style="font-size: 2rem; display:flex; flex-direction: column; align-items: center; justify-content: center;">
+    <div style="width: 100%; font-size: 2rem; display:flex; flex-direction: column; align-items: center; justify-content: center;">
       <img
         style="width: 10rem; aspect-ratio: 1/1;"
         src="../../static/sad_basketball.png"
@@ -348,19 +361,22 @@
 <br />
 
 <script>
+  // Load previously selected tags from server-rendered hidden input
   let selectedTags = new Set(
     "{{ filters.tags|join(',') if filters.tags else '' }}"
       .split(',')
       .filter(t => t)
   );
 
+  // Sync initial selected tag list to hidden input for form submission
   document.getElementById("tags-hidden-input").value = [...selectedTags].join(",");
 
   // TAG SEARCH INPUT
   const searchInput = document.getElementById("tag-search");
   const suggestionsBox = document.getElementById("tag-suggestions");
 
-  searchInput.addEventListener("input", async () => {
+// Handle live tag autocomplete queries as user types
+searchInput.addEventListener("input", async () => {
       let query = searchInput.value.trim();
       if (!query) {
           suggestionsBox.style.display = "none";
@@ -371,9 +387,11 @@
       let response = await fetch(`{{ url_for('product.search_tags') }}?query=${encodeURIComponent(query)}`);
       let tags = await response.json();
 
+      // Clear previous suggestions and show dropdown
       suggestionsBox.innerHTML = "";
       suggestionsBox.style.display = "block";
 
+      // Build clickable dropdown items for each suggested tag
       tags.forEach(tag => {
           const div = document.createElement("div");
           div.className = "tag-suggestion-item";
@@ -383,6 +401,7 @@
       });
   });
 
+  // Add a tag to the selectedTags set and update UI
   function addTag(tag) {
       if (selectedTags.has(tag)) return;
 
@@ -390,11 +409,13 @@
       updateSelectedTags();
   }
 
+  // Remove a tag from selection and refresh UI
   function removeTag(tag) {
       selectedTags.delete(tag);
       updateSelectedTags();
   }
 
+  // Re-render selected tag chips and sync hidden input
   function updateSelectedTags() {
       const container = document.getElementById("selected-tags");
       container.innerHTML = "";
@@ -410,6 +431,7 @@
   }
 
   // Hide suggestions when clicking outside
+  // Hide autocomplete dropdown when clicking outside of the search box
   document.addEventListener("click", (event) => {
       const isClickInside =
           searchInput.contains(event.target) ||
@@ -420,11 +442,39 @@
       }
   });
 
-  // Hide when input loses focus (optional but useful)
+  // Optional delay ensures dropdown item clicks still register before hiding
   searchInput.addEventListener("blur", () => {
       setTimeout(() => { 
           suggestionsBox.style.display = "none"; 
       }, 150);
   });
+</script>
+
+<script>
+document.querySelectorAll(".ajax-add-to-cart").forEach(form => {
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const formData = new FormData(form);
+        const inventory_id = formData.get("inventory_id");
+        const quantity = 1;
+
+        const response = await fetch("{{ url_for('carts.add_to_cart') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ inventory_id, quantity })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            alert("Added to cart!");
+        } else if (result.error === "login_required") {
+            window.location = "{{ url_for('users.login') }}";
+        } else {
+            alert("Failed to add item.");
+        }
+    });
+});
 </script>
 {% endblock %}

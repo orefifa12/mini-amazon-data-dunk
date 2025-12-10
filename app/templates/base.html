@@ -86,7 +86,7 @@
           <input type="hidden" name="sortby" value="{{ sort_id }}">
 
           <select
-            style="border-top-left-radius: 0.25rem; border-bottom-left-radius: 0.25rem; padding-left: 0.25rem; cursor: pointer; border-inline-end-width: 1px;"
+            style="height: 2.5rem; border-top-left-radius: 0.25rem; border-bottom-left-radius: 0.25rem; padding-left: 0.25rem; cursor: pointer; border-inline-end-width: 1px;"
             name="categories"
             id="categories"
             onmouseover="this.style.opacity='0.9'"
@@ -168,9 +168,28 @@
     {% endblock %}
   </div>
 
+  <!-- Global Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container-fluid" style="padding: 0 10px;">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
   <div class="main">
     {% block content %}{% endblock %}
   </div>
+
+  <!-- Bootstrap JavaScript -->
+  <script src="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script>
 </body>
 
 </html>

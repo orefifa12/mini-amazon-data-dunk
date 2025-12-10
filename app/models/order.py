@@ -201,4 +201,136 @@ class Order:
             ''', oid=order_id, status=new_status
         )
 
+    @staticmethod
+    def buyer_order_summaries(buyer_id, q='', limit=20, offset=0):
+        """
+        Returns order summaries for a specific buyer.
+        Includes order total, number of items, status, date, and shipping information.
+        Shows ALL items from ALL sellers in each order (buyer's complete view).
+        """
+        where_extra = ''
+        params = dict(buyer_id=buyer_id, limit=limit, offset=offset)
+        
+        # If search query provided, search in order ID, shipping info, or product names
+        if q:
+            # Use a subquery to check if any product in the order matches
+            where_extra = """
+            AND (
+                o.id::text ILIKE :q 
+                OR o.ship_name ILIKE :q 
+                OR o.ship_city ILIKE :q 
+                OR o.ship_state ILIKE :q 
+                OR o.ship_postal ILIKE :q
+                OR EXISTS (
+                    SELECT 1 FROM OrderItems oi2
+                    JOIN Products p2 ON oi2.product_id = p2.id
+                    WHERE oi2.order_id = o.id AND p2.name ILIKE :q
+                )
+                OR EXISTS (
+                    SELECT 1 FROM OrderItems oi3
+                    JOIN Users u ON oi3.seller_id = u.id
+                    WHERE oi3.order_id = o.id 
+                    AND (u.firstname || ' ' || u.lastname) ILIKE :q
+                )
+            )
+            """
+            params['q'] = f"%{q}%"
+
+        rows = app.db.execute(
+            f'''
+            SELECT
+                o.id AS order_id,
+                o.created_at,
+                o.status AS order_status,
+                o.ship_name,
+                o.ship_addr1,
+                o.ship_addr2,
+                o.ship_city,
+                o.ship_state,
+                o.ship_postal,
+                o.ship_country,
+                COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS total_amount,
+                COUNT(oi.line_no) AS item_count
+            FROM Orders o
+            LEFT JOIN OrderItems oi ON o.id = oi.order_id
+            WHERE o.buyer_id = :buyer_id {where_extra}
+            GROUP BY o.id, o.created_at, o.status, o.ship_name, o.ship_addr1, o.ship_addr2, 
+                     o.ship_city, o.ship_state, o.ship_postal, o.ship_country
+            ORDER BY o.created_at DESC
+            LIMIT :limit OFFSET :offset
+            ''',
+            **params
+        )
+
+        # Build summaries, filtering out self-purchases
+        summaries = []
+        for r in rows:
+            order_id = r[0]
+            # Get lines excluding items where buyer is also the seller
+            lines = Order.buyer_order_lines(order_id, buyer_id)
+            
+            # Recalculate totals excluding self-purchases
+            filtered_total = sum(line['quantity'] * line['unit_price'] for line in lines)
+            filtered_count = len(lines)
+            
+            summaries.append({
+                'order_id': order_id,
+                'created_at': r[1],
+                'order_status': r[2],
+                'ship_name': r[3],
+                'ship_addr1': r[4],
+                'ship_addr2': r[5],
+                'ship_city': r[6],
+                'ship_state': r[7],
+                'ship_postal': r[8],
+                'ship_country': r[9],
+                'total_amount': filtered_total,
+                'item_count': filtered_count,
+                'lines': lines
+            })
+        
+        # Filter out orders that have no items after excluding self-purchases
+        return [s for s in summaries if s['item_count'] > 0]
+
+    @staticmethod
+    def buyer_order_lines(order_id, buyer_id):
+        """
+        Get all line items for a specific order (buyer's view).
+        Excludes items where the buyer is also the seller (self-purchases).
+        Includes product name and seller name.
+        """
+        rows = app.db.execute(
+            '''
+            SELECT 
+                oi.line_no, 
+                oi.product_id, 
+                p.name AS product_name,
+                oi.seller_id,
+                u.firstname || ' ' || u.lastname AS seller_name,
+                oi.quantity, 
+                oi.unit_price, 
+                oi.status, 
+                oi.fulfilled_at
+            FROM OrderItems oi
+            LEFT JOIN Products p ON oi.product_id = p.id
+            LEFT JOIN Users u ON oi.seller_id = u.id
+            WHERE oi.order_id = :oid AND oi.seller_id != :buyer_id
+            ORDER BY oi.line_no
+            ''', 
+            oid=order_id,
+            buyer_id=buyer_id
+        )
+        return [
+            {
+                'line_no': r[0],
+                'product_id': r[1],
+                'product_name': r[2] or f'Unknown Product (ID: {r[1]})',
+                'seller_id': r[3],
+                'seller_name': r[4] or 'Unknown Seller',
+                'quantity': r[5],
+                'unit_price': r[6],
+                'status': r[7],
+                'fulfilled_at': r[8],
+            } for r in rows
+        ]
 

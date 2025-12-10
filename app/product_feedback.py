@@ -56,6 +56,15 @@ def submit_feedback(pid):
         flash('Product not found!', 'error')
         return redirect(url_for('index.index'))
     
+    # Check if user has purchased this product
+    has_purchase = ProductFeedback.has_purchased(current_user.id, pid)
+    if not has_purchase:
+        # Log for debugging
+        from flask import current_app
+        current_app.logger.warning(f"Purchase check failed: user_id={current_user.id}, product_id={pid}")
+        flash('You have not purchased this product! You can only review products you have purchased.', 'error')
+        return redirect(url_for('product.product_page', product_id=pid))
+    
     # Get existing feedback if any
     user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, pid)
     

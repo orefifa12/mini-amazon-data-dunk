@@ -1,0 +1,289 @@
+<!--
+  Template: edit_product.html
+  Purpose:
+    - Allows sellers to modify an existing product they originally created.
+    - Provides tag editing with constraints (max 5 tags, no commas, max 30 chars).
+    - Displays existing images and allows removal before uploading new ones.
+    - Ensures total image count never exceeds 4.
+    - Shows character counter for description (max 3000).
+    
+    Notes:
+    - Mirrors create_product.html for consistency.
+    - Only the creator of the product can access this page.
+    - Removing an existing image adds a hidden input so backend can delete it.
+    - New image previews are display-only until form submission.
+-->
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<br>
+<div class="container">
+  <h2>Edit Product</h2>
+  
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="row">
+    <div class="col-md-8">
+      <div class="card">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">Update Product Details</h5>
+        </div>
+        <div class="card-body">
+          <form id="edit-product-form" method="post" enctype="multipart/form-data" action="{{ url_for('product.edit_product', product_id=product.id) }}">
+            <div class="form-group">
+              <label for="name">Product Name *</label>
+              <input type="text" class="form-control" id="name" name="name" required 
+                     value="{{ product.name }}">
+              <small class="form-text text-muted">Must be unique across all products</small>
+            </div>
+
+            <div class="form-group">
+              <label for="cid">Category *</label>
+              <select class="form-control" id="cid" name="cid" required>
+                <option value="">-- Choose a category --</option>
+                {% for c in categories %}
+                  <option value="{{ c[0] }}" {% if product.category_name == c[1] or product.cid == c[0] %}selected{% endif %}>{{ c[1] }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="tags">Tags</label>
+              <div id="tags-display" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.5rem;"></div>
+              <input type="hidden" id="tags" name="tags" value='{{ product.tags | join(",") }}'>
+              <input placeholder="Enter a tag and press enter" id="tag-input" type="text" class="form-control" max="30" min="1">
+              <small class="form-text text-muted">Up to 5 tags</small>
+            </div>
+
+            <div class="form-group">
+              <label for="price">Base/Reference Price ($) *</label>
+              <input type="number" step="0.01" class="form-control" id="price" name="price" 
+                     min="0" required value="{{ '%.2f'|format(product.price or 0) }}">
+              <small class="form-text text-muted">You can set different selling prices in your inventory</small>
+            </div>
+
+            <div class="form-group">
+              <label for="images">Photos</label>
+              {% if product.image_links %}
+                <div class="mb-2" style="display:flex; gap:10px; flex-wrap:wrap;">
+                  {% for img in product.image_links %}
+                    <div id="img-box-{{ img }}" style="position:relative; display:flex; flex-direction:column; align-items:center;">
+                      <img src="{{ url_for('static', filename='product-images/' ~ img) }}"
+                           alt="Product Image"
+                           style="width:120px; height:120px; object-fit:cover; border-radius:6px; border:1px solid #ccc;">
+
+                      <button type="button"
+                              onclick="removeExistingImage('{{ img }}')"
+                              style="
+                                position:absolute;
+                                top:4px;
+                                right:4px;
+                                background:red;
+                                color:white;
+                                border:none;
+                                border-radius:50%;
+                                width:22px;
+                                height:22px;
+                                font-size:14px;
+                                cursor:pointer;
+                              ">
+                        ×
+                      </button>
+
+                      <input type="hidden" name="existing_images" value="{{ img }}">
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+              <div id="new-image-preview" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;"></div>
+              <input class="form-control" id="images" name="images" type="file" accept="image/*" multiple>
+              <small class="form-text text-muted">Up to 4 photos</small>
+            </div>
+
+            <div class="form-group">
+              <label for="description">Product Description *</label>
+              <textarea id="description" class="form-control" maxlength="3000" name="description" cols="40" rows="5">{{ product.description }}</textarea>
+              <small class="form-text text-muted" style="display:flex; flex-direction: row; gap:0.1rem; ">Remaining: <p id="char-counter">0</p>/3000</small>
+            </div>
+            
+            <div class="form-group">
+              <button type="submit" class="btn btn-info">Save Changes</button>
+              <a href="{{ url_for('sellers.seller_inventory') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const descArea = document.getElementById("description"); // textarea for product description
+  const charCounter = document.getElementById("char-counter"); // live count of characters used
+  const images = document.getElementById("images"); // new image upload input
+  const newPreview = document.getElementById("new-image-preview"); // preview area for newly selected images
+  // Track existing images count (before deletions)
+  let existingCount = {{ product.image_links|length }};
+  // number of images already stored before editing begins
+  let removedImages = [];
+  // list of filenames the user chooses to delete
+
+  // TAG INPUT LOGIC
+  const tagInput = document.getElementById("tag-input");
+  const tagContainer = document.getElementById("tags-display");
+  const hiddenTags = document.getElementById("tags");
+
+  let tagList = []; // list of active tags shown to user
+
+  if (hiddenTags.value && hiddenTags.value.trim() !== "") {
+      tagList = hiddenTags.value.split(",").map(t => t.trim()).filter(t => t.length > 0);
+  }
+
+  function renderTags() {
+      tagContainer.innerHTML = "";
+      tagList.forEach((t, idx) => {
+          const chip = document.createElement("span"); // visual tag bubble for display
+          chip.textContent = t;
+          chip.style = `
+            background:#e0e0e0; 
+            padding:3px 8px; 
+            border-radius: 12px; 
+            display:flex;
+            align-items:center;
+            gap:6px;
+          `;
+
+          // remove button
+          const x = document.createElement("span");
+          x.textContent = "×";
+          x.style = "cursor:pointer; font-weight:bold;";
+          x.onclick = () => { // remove tag from UI + hidden input
+              tagList.splice(idx, 1);
+              updateHidden();
+              renderTags();
+          };
+
+          chip.appendChild(x);
+          tagContainer.appendChild(chip);
+      });
+  }
+
+  function updateHidden() {
+      hiddenTags.value = tagList.join(",");
+  }
+
+  tagInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+          e.preventDefault();
+          const value = tagInput.value.trim();
+
+          if (value.length > 30) { // enforce max 30 chars
+              alert("Tags must be 30 characters or fewer");
+              return;
+          }
+
+          if (value.includes(',')) { // tags cannot contain commas
+              alert("Tags cannot include commas");
+              return;
+          }
+
+          if (tagList.length >= 5) { // enforce 5 tag limit
+              alert("You can only add up to 5 tags.");
+              tagInput.value = "";
+              return;
+          }
+
+          if (value.length > 0 && !tagList.includes(value)) { // unique + non-empty requirement
+              tagList.push(value);
+              tagInput.value = "";
+              updateHidden();
+              renderTags();
+          }
+      }
+  });
+
+  // updates the character counter for description
+  function updateCharCount() {
+      charCounter.textContent = descArea.value.length; // update counter
+  }
+
+  // checks if images is <= 4 (max)
+  function checkImageCount() {
+      const currentExisting = existingCount - removedImages.length;
+      const newCount = images.files.length;
+
+      if (currentExisting + newCount > 4) {
+          alert("You can only have up to 4 total images.");
+          images.value = ""; // reset file input: selection exceeded 4-image maximum
+          newPreview.innerHTML = ""; // clear previews
+      }
+  }
+
+  // display for images
+  function renderNewPreviews() {
+      newPreview.innerHTML = "";
+      const files = Array.from(images.files);
+
+      files.forEach((file) => {
+          const reader = new FileReader();
+          reader.onload = (e) => { // load selected file and show preview
+              const imgBox = document.createElement("div");
+              imgBox.style = "position:relative; display:flex; flex-direction:column; align-items:center;";
+
+              const img = document.createElement("img"); // preview thumbnail
+              img.src = e.target.result;
+              img.style = "width:120px; height:120px; object-fit:cover; border-radius:6px; border:1px solid #ccc;";
+
+              imgBox.appendChild(img);
+              newPreview.appendChild(imgBox);
+          };
+          reader.readAsDataURL(file);
+      });
+  }
+
+  images.addEventListener("change", () => { // validate + preview new images
+      checkImageCount();
+      renderNewPreviews();
+  });
+  descArea.addEventListener("input", updateCharCount); // update remaining character count
+
+  // initial renders
+  renderTags();
+  updateCharCount();
+
+  // Called when user clicks "×" on an existing stored image.
+  // Tracks deletion and creates hidden inputs for backend to process removals.
+  function removeExistingImage(filename) {
+      removedImages.push(filename);
+      // Update count when removing an existing image
+      // (only reduce once per filename)
+      existingCount = existingCount - 1;
+
+      // hide the image box
+      const box = document.getElementById("img-box-" + filename);
+      if (box) box.style.display = "none";
+
+      // add hidden input to submit list of removed images
+      const form = document.querySelector("#edit-product-form");
+      const hidden = document.createElement("input");
+      hidden.type = "hidden";
+      hidden.name = "delete_images";
+      hidden.value = filename;
+      form.appendChild(hidden);
+      console.log(form);
+  }
+</script>
+{% endblock %}
