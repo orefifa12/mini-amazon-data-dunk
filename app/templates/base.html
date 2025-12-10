@@ -149,6 +149,7 @@
         {% if current_user.is_authenticated and current_user.is_seller %}
           <a href="{{ url_for('sellers.seller_inventory') }}" type="button" class="btn btn-warning">My Inventory</a>
           <a href="{{ url_for('sellers.seller_orders') }}" type="button" class="btn btn-warning">My Orders (Seller)</a>
+          <a href="{{ url_for('carts.buyer_orders') }}" type="button" class="btn btn-warning">My Orders (Buyer)</a>
         {% endif %}
         <a href="{{ url_for('product_feedback.all_reviews_search') }}" type="button" class="btn btn-warning">Feedback Search</a>
         <a href="{{ url_for('users.account') }}" type="button" class="btn btn-warning">My Account</a>
