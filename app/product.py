@@ -4,6 +4,7 @@ from .models.product import Product
 from .models.product_feedback import ProductFeedback
 from .models.inventory import Inventory
 import math
+from .models.user import User
 
 bp = Blueprint('product', __name__)
 
@@ -82,23 +83,61 @@ def product_page(product_id):
     # get product
     product = Product.get(product_id)
 
-    # get inventory
+    # get main seller name
+    seller = User.get(product.main_sid)
+    if seller:
+        seller_name = seller.firstname + " " + seller.lastname
+    else:
+        seller_name = ''
+
+    # get inventory and paginate
     inventory = Inventory.get_inventory_for_product(product_id)
     secondary_inventory = [i for i in inventory if i["sid"] != product.main_sid]
-
-    # get feedback
-    all_feedback = ProductFeedback.get_all_by_pid(product_id) # get all feedback for the product
-    user_feedback = None
     
+    # each page is 5
+    inventory_page = request.args.get("inventory_page", default = 1, type=int)
+    inventory_start_idx = (inventory_page - 1) * 5
+    inventory_end_idx = inventory_start_idx + 5
+
+    concat_inventory = secondary_inventory[inventory_start_idx:inventory_end_idx]
+    is_more_inventory = inventory_end_idx < len(secondary_inventory)
+
+    if request.args.get("ajax") == "inventory":
+        return jsonify({
+            "inventory_rows": concat_inventory,
+            "is_more_inventory": is_more_inventory
+        })
+
+    # get feedback and paginate (by 10)
+    all_feedback = ProductFeedback.get_all_by_pid(product_id) # get all feedback for the product
+
+    feedback_page = request.args.get("feedback_page", default = 1, type=int)
+    feedback_start_idx = (feedback_page - 1) * 10
+    feedback_end_idx = inventory_start_idx + 10
+
+    concat_feedback = all_feedback[feedback_start_idx:feedback_end_idx]
+    is_more_feedback = feedback_end_idx < len(all_feedback)
+    if request.args.get("ajax") == "feedback":
+        return jsonify({
+            "feedback_rows": concat_feedback,
+            "is_more_feedback": is_more_feedback
+        })
+
     # get own feedback
+    user_feedback = None
     if current_user.is_authenticated:
         user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, product_id)
     
     if product:
       return render_template('product/product_page.html',
                              product_info=product,
-                             feedback_form=all_feedback,
+                             feedback_form=concat_feedback,
                              user_feedback=user_feedback,
-                             secondary_inventory=secondary_inventory
+                             secondary_inventory=concat_inventory,
+                             is_more_inventory=is_more_inventory,
+                             inventory_page=inventory_page,
+                             seller_name=seller_name,
+                             is_more_feedback=is_more_feedback,
+                             feedback_page=feedback_page
                              )
     

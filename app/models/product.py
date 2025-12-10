@@ -6,6 +6,7 @@ class Product:
         self, id, name, price=None,
         quantity=None,
         category_name=None,
+        category_id=None,
         description=None,
         main_sid=None,
         inventory_id=None,
@@ -18,6 +19,7 @@ class Product:
         self.price = price
         self.quantity = quantity
         self.category_name = category_name
+        self.category_id = category_id
         self.description = description
         self.main_sid = main_sid
         self.inventory_id = inventory_id
@@ -57,6 +59,7 @@ class Product:
                 Inventory.price AS price,
                 Inventory.quantity AS quantity,
                 Categories.name as category_name,
+                Categories.id as category_id,
                 description,
                 main_sid,
                 Inventory.id AS inventory_id,
@@ -86,6 +89,7 @@ class Product:
                 Inventory.price AS price,
                 Inventory.quantity AS quantity,
                 Categories.name as category_name,
+                Categories.id as category_id,
                 description,
                 main_sid,
                 Inventory.id AS inventory_id,
@@ -113,6 +117,7 @@ class Product:
                 Inventory.price AS price,
                 Inventory.quantity AS quantity,
                 Categories.name as category_name,
+                Categories.id as category_id,
                 description,
                 main_sid,
                 Inventory.id AS inventory_id,
@@ -170,6 +175,7 @@ class Product:
                 Inventory.price AS price,
                 Inventory.quantity AS quantity,
                 Categories.name as category_name,
+                Categories.id as category_id,
                 description,
                 main_sid,
                 Inventory.id AS inventory_id,
@@ -205,6 +211,7 @@ class Product:
                 Inventory.price AS price,
                 Inventory.quantity AS quantity,
                 Categories.name as category_name,
+                Categories.id as category_id,
                 description,
                 main_sid,
                 Inventory.id AS inventory_id,
