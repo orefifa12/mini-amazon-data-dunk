@@ -1,4 +1,4 @@
-from flask import render_template, request, jsonify, flash, Blueprint, redirect
+from flask import render_template, request, jsonify, flash, Blueprint, redirect, url_for
 from flask_login import current_user, login_required
 from .models.product import Product
 from .models.product_feedback import ProductFeedback
