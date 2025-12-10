@@ -44,9 +44,12 @@
     }
 
     .dropdown-menu {
+      position: absolute;
       top: 100% !important;
-      left: 0 !important;
+      right: 0 !important;
+      left: auto !important;
       transform: none !important;
+      z-index: 9999;
     }
 
     #categoriesDropdownMenu,
@@ -62,6 +65,19 @@
       white-space: nowrap;
       text-overflow: ellipsis;
       border-width: 0;
+    }
+
+    .dropdown:hover .dropdown-menu {
+      display: block !important;
+    }
+
+    .dropdown-menu .dropdown-item {
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+    }
+
+    .dropdown-menu .dropdown-item:hover {
+      background-color: #f0f0f0;
     }
   </style>
 </head>
@@ -134,35 +150,46 @@
           />
         </form>
       </div>
-      <div style="flex-direction: row;">
+      <div class="dropdown" style="position: relative; display: inline-block;">
         {% if current_user.is_authenticated %}
-          Hello {{current_user.firstname}}! <a href="{{ url_for('users.logout') }}" type="button" class="btn btn-light">Log out</a>
+          <span class="dropdown-toggle" style="cursor: pointer; color: white;" id="userMenu">
+            Hello {{ current_user.firstname }} ▼
+          </span>
+
+          <div class="dropdown-menu" style="display: none; position: absolute; background-color: white; color: black; min-width: 200px; border-radius: 4px; padding: 0.5rem 0; right: 0; left: auto;">
+            <h6 class="dropdown-header">Account</h6>
+            <a class="dropdown-item" href="{{ url_for('users.account') }}">My Account</a>
+            <a class="dropdown-item" href="{{ url_for('carts.get_cart') }}">My Cart</a>
+            <a class="dropdown-item" href="{{ url_for('wishlist.wishlist') }}">My Wishlist</a>
+            <a class="dropdown-item" href="{{ url_for('product_feedback.my_feedback') }}">My Reviews</a>
+
+            <div class="dropdown-divider"></div>
+
+            <h6 class="dropdown-header">Orders</h6>
+            <a class="dropdown-item" href="{{ url_for('carts.buyer_orders') }}">My Orders (Buyer)</a>
+            {% if current_user.is_seller %}
+              <a class="dropdown-item" href="{{ url_for('sellers.seller_inventory') }}">My Inventory</a>
+              <a class="dropdown-item" href="{{ url_for('sellers.seller_orders') }}">My Orders (Seller)</a>
+            {% endif %}
+
+            <div class="dropdown-divider"></div>
+
+            <h6 class="dropdown-header">Feedback</h6>
+            <a class="dropdown-item" href="{{ url_for('product_feedback.all_reviews_search') }}">Feedback Search</a>
+
+            {% if not current_user.is_seller %}
+              <div class="dropdown-divider"></div>
+              <a class="dropdown-item" href="{{ url_for('users.become_seller') }}">Become a Seller</a>
+            {% endif %}
+
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item" href="{{ url_for('users.logout') }}">Log Out</a>
+          </div>
+
         {% else %}
           <a href="{{ url_for('users.login') }}" type="button" class="btn btn-light">Log in</a>
         {% endif %}
       </div>
-    </div>
-
-    <div style="color: aliceblue; text-align: right; margin-bottom: 25px">
-      <!-- list of options to choose -->
-      <div>
-        {% if current_user.is_authenticated and current_user.is_seller %}
-          <a href="{{ url_for('sellers.seller_inventory') }}" type="button" class="btn btn-warning">My Inventory</a>
-          <a href="{{ url_for('sellers.seller_orders') }}" type="button" class="btn btn-warning">My Orders (Seller)</a>
-          <a href="{{ url_for('carts.buyer_orders') }}" type="button" class="btn btn-warning">My Orders (Buyer)</a>
-        {% endif %}
-        <a href="{{ url_for('product_feedback.all_reviews_search') }}" type="button" class="btn btn-warning">Feedback Search</a>
-        <a href="{{ url_for('users.account') }}" type="button" class="btn btn-warning">My Account</a>
-        <a href="{{ url_for('carts.get_cart') }}" type="button" class="btn btn-warning">My Cart</a>
-        <a href="{{ url_for('wishlist.wishlist') }}" type="button" class="btn btn-warning">My Wishlist</a>
-        <a href="{{ url_for('product_feedback.my_feedback') }}" type="button" class="btn btn-warning">My Reviews</a>
-      </div>
-
-      {% if current_user.is_authenticated and (not current_user.is_seller) %}
-        <form method="post" action="{{ url_for('users.become_seller') }}">
-          <button type="submit" class="btn btn-sm btn-outline-info">Become a Seller</button>
-        </form>
-      {% endif %}
     </div>
 
     {% endblock %}
