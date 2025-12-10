@@ -88,7 +88,7 @@
                   <tr>
                     <td>{{ ln.line_no }}</td>
                     <td>
-                      <strong>{{ ln.product_name }}</strong>
+                      <strong><a href="{{ url_for('product.product_page', product_id=ln.product_id) }}">{{ ln.product_name }}</a></strong>
                       <small class="text-muted">(ID: {{ ln.product_id }})</small>
                     </td>
                     <td>{{ ln.seller_name or 'N/A' }}</td>
