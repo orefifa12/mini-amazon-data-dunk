@@ -2,6 +2,7 @@ from flask import current_app as app
 import math
 from werkzeug.utils import secure_filename
 import os
+import uuid
 
 """
 Model: Product
@@ -105,11 +106,11 @@ class Product:
         # Build WHERE clause components based on dynamic filters
         # Minimum price filter
         if 'min_price' in filters and filters['min_price']:
-            where_clause_additions += " AND Inventory.price >= :min_price"
+            where_clause_additions += " AND price >= :min_price"
             where_params['min_price'] = float(filters['min_price'])
         # Maximum price filter
         if 'max_price' in filters and filters['max_price']:
-            where_clause_additions += " AND Inventory.price <=:max_price"
+            where_clause_additions += " AND price <= :max_price"
             where_params['max_price'] = float(filters['max_price'])
         # Minimum average rating filter
         if 'reviews' in filters and filters['reviews']:
@@ -278,6 +279,8 @@ class Product:
 
         formatted_search = f"%{search}%"
 
+        where_clause_additions_outer = where_clause_additions.replace("Products.id", "id")
+
         # Count total matches (used for pagination calculations)
         total = app.db.execute(
             f"""
@@ -287,7 +290,7 @@ class Product:
             ) AS Base
             WHERE (name ILIKE :search OR description ILIKE :search)
                 AND (:cid is NULL  OR category_id = :cid)
-                {where_clause_additions}
+                {where_clause_additions_outer}
             """,
             search=formatted_search,
             cid=search_cid,
@@ -311,9 +314,11 @@ class Product:
             raise ValueError("Price must be >= 0")
         if quantity < 0:
             raise ValueError("Quantity must be >= 0")
-        if len(image_urls) < 1:
+        # Count actual uploaded images (ignore empty file inputs)
+        real_images = [img for img in image_urls if img and img.filename]
+        if len(real_images) < 1:
             raise ValueError("Must have at least 1 image")
-        if len(image_urls) > 4:
+        if len(real_images) > 4:
             raise ValueError("Must have less than 4 images")
         if len(tags) > 5:
             raise ValueError("Must have less less than 6 tags")
@@ -336,9 +341,10 @@ class Product:
         UPLOAD_FOLDER = os.path.join(app.root_path, "static", "product-images")
         saved_filenames = []
 
-        for img in image_urls:
+        for img in real_images:
             if img and img.filename:
-                fname = secure_filename(img.filename)
+                ext = os.path.splitext(img.filename)[1]
+                fname = f"{uuid.uuid4().hex}{ext}"
                 path = os.path.join(UPLOAD_FOLDER, fname)
                 img.save(path)
                 saved_filenames.append(fname)
@@ -474,7 +480,8 @@ class Product:
         new_files = []
         for img in image_urls:
             if img and img.filename:
-                fname = secure_filename(img.filename)
+                ext = os.path.splitext(img.filename)[1]
+                fname = f"{uuid.uuid4().hex}{ext}"
                 path = os.path.join(UPLOAD_FOLDER, fname)
                 img.save(path)
                 new_files.append(fname)
