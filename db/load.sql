@@ -14,6 +14,11 @@ SELECT pg_catalog.setval('public.products_id_seq',
                          (SELECT COALESCE(MAX(id)+1, 1) FROM Products),
                          false);
 
+\COPY ProductTags FROM 'ProductTags.csv' WITH DELIMITER ',' NULL '' CSV
+SELECT pg_catalog.setval('public.producttags_id_seq',
+                         (SELECT COALESCE(MAX(id)+1, 1) FROM ProductTags),
+                         false);
+
 \COPY ProductImages FROM 'ProductImages.csv' WITH DELIMITER ',' NULL '' CSV
 SELECT pg_catalog.setval('public.productimages_id_seq',
                          (SELECT COALESCE(MAX(id)+1, 1) FROM ProductImages),

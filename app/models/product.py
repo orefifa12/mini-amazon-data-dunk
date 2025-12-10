@@ -15,6 +15,7 @@ class Product:
         review_count=None,
         review_score=None,
         image_links=None,
+        tags=None,
     ):
         self.id = id
         self.name = name
@@ -28,10 +29,11 @@ class Product:
         self.review_count = review_count
         self.review_score = review_score
         self.image_links = image_links or []
+        self.tags = tags or []
 
     @staticmethod
-    def _add_images(rows):
-        """Attach ordered image links for each product row."""
+    def _add_images_and_rows(rows):
+        """Attach ordered image links and tags for each product row."""
         result = []
         for row in rows:
             pid = row[0]
@@ -45,7 +47,14 @@ class Product:
                 pid=pid,
             )
             image_links = [r[0] for r in image_links]
-            result.append(Product(*row, image_links))
+            tags_list = app.db.execute(
+                """
+                SELECT tag_name FROM ProductTags WHERE pid = :pid
+                """,
+                pid=pid,
+            )
+            tags_list = [r[0] for r in tags_list]
+            result.append(Product(*row, image_links, tags_list))
         return result
 
     @staticmethod
@@ -75,7 +84,7 @@ class Product:
             """,
             id=id
         )
-        products = Product._add_images(rows)
+        products = Product._add_images_and_rows(rows)
         return products[0] if products else None
 
     @staticmethod
@@ -104,7 +113,7 @@ class Product:
             ORDER BY Products.name
             """,
         )
-        return Product._add_images(rows)
+        return Product._add_images_and_rows(rows)
 
     @staticmethod
     def get_all_available():
@@ -133,7 +142,7 @@ class Product:
             ORDER BY Products.name
             """
         )
-        return Product._add_images(rows)
+        return Product._add_images_and_rows(rows)
 
     @staticmethod
     def search(search, search_cid='All', sortby='alphabetical', page=1):
@@ -198,7 +207,7 @@ class Product:
             limit=limit,
             offset=offset
         )
-        return Product._add_images(rows)
+        return Product._add_images_and_rows(rows)
 
     @staticmethod
     def get_highest_k(k):
@@ -262,7 +271,7 @@ class Product:
         return total
 
     @staticmethod
-    def create(name, description, price, image_urls=None, quantity=0, cid=None, main_sid=None):
+    def create(name, description, price, image_urls=None, quantity=0, cid=None, main_sid=None, tags=[]):
 
         if not name.strip():
             raise ValueError("Product name is required")
@@ -280,6 +289,8 @@ class Product:
             raise ValueError("Must have at least 1 image")
         if len(image_urls) > 4:
             raise ValueError("Must have less than 4 images")
+        if len(tags) > 5:
+            raise ValueError("Must have less less than 6 tags")
 
         # 1. Insert product
         row = app.db.execute(
@@ -317,7 +328,18 @@ class Product:
                 i=i
             )
 
-        # 3. Insert initial inventory
+        # 4. Insert tags
+        for tag in tags:
+            app.db.execute(
+                """
+                INSERT INTO ProductTags (pid, tag_name)
+                VALUES (:pid, :name)
+                """,
+                pid=new_id,
+                name=tag
+            )
+
+        # 5. Insert initial inventory
         app.db.execute(
             """
             INSERT INTO Inventory (sid, pid, quantity, price)
