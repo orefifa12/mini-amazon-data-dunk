@@ -232,7 +232,7 @@
                     <div class="review-title-text">
                         Review This Product
                     </div>
-                    <div>
+                    <div style="display: flex; flex-direction: column;">
                         {% if user_review is none %}
                             We want to hear from you!
                             <a style="margin-top: 1rem;" href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">

@@ -408,11 +408,14 @@ class Product:
     def update(
         product_id,
         user_id,
-        name=None,
-        description=None,
-        image_urls=None,
+        name='',
+        description='',
+        image_urls=[],
         cid=None,
         main_sid=None,
+        price=None,
+        tags=[],
+        delete_images=[]
     ):
         """
         Update product fields. Only the creator can update.
@@ -422,6 +425,29 @@ class Product:
             raise ValueError("Product not found")
         if product.main_sid != user_id:
             raise PermissionError("Only the product creator can edit this product")
+        if not name or not name.strip():
+            raise ValueError("Product name is required")
+        if not description.strip():
+            raise ValueError("Product description is required")
+        if cid is None:
+            raise ValueError("Category is required")
+        if not price or float(price) < 0:
+            raise ValueError("Price must be >= 0")
+        if len(tags) > 5:
+            raise ValueError("Must have less less than 6 tags")
+
+        # Get existing images that will remain after deletion
+        existing_remaining = [img for img in product.image_links if img not in delete_images]
+
+        # Count new uploaded images
+        new_upload_count = sum(1 for img in image_urls if img and img.filename)
+
+        # Validate combined total
+        if len(existing_remaining) + new_upload_count < 1:
+            raise ValueError("Must have at least 1 image")
+
+        if len(existing_remaining) + new_upload_count > 4:
+            raise ValueError("Must have less than or equal to 4 total images")
 
         updates = []
         params = {"id": product_id}
@@ -432,13 +458,12 @@ class Product:
 
         if name is not None:
             _add_update("name", "name", name.strip())
-        if description is not None:
+        if description is not None and description != '':
             _add_update("description", "description", description.strip())
         if cid is not None:
             _add_update("cid", "cid", cid)
         if main_sid is not None:
             _add_update("main_sid", "main_sid", main_sid)
-
         if not updates:
             return product
 
@@ -450,7 +475,78 @@ class Product:
             """,
             **params,
         )
-        # TODO: function to add images when uploaded
+        # Update seller's inventory price
+        app.db.execute(
+            """
+            UPDATE Inventory
+            SET price = :price
+            WHERE pid = :pid AND sid = :sid
+            """,
+            price=float(price),
+            pid=product_id,
+            sid=user_id
+        )
+        # Combine existing + new images
+        # 1. Retrieve existing images that were NOT deleted
+        kept_images = []
+        for img in product.image_links:
+            if img not in delete_images:
+                kept_images.append(img)
+
+        # 2. Save new uploaded images
+        UPLOAD_FOLDER = os.path.join(app.root_path, "static", "product-images")
+        new_files = []
+        for img in image_urls:
+            if img and img.filename:
+                fname = secure_filename(img.filename)
+                path = os.path.join(UPLOAD_FOLDER, fname)
+                img.save(path)
+                new_files.append(fname)
+
+        # 3. Build final list
+        final_images = kept_images + new_files
+
+        if len(final_images) < 1 or len(final_images) > 4:
+            raise ValueError("Total images must be between 1 and 4")
+
+        # 4. Replace DB image rows
+        app.db.execute(
+            """
+            DELETE FROM ProductImages
+            WHERE pid = :pid
+            """,
+            pid=product_id
+        )
+
+        for i, fname in enumerate(final_images):
+            app.db.execute(
+                """
+                INSERT INTO ProductImages (pid, image_link, order_index)
+                VALUES (:pid, :link, :i)
+                """,
+                pid=product_id,
+                link=fname,
+                i=i
+            )
+
+        # Replace tags
+        app.db.execute(
+            """
+            DELETE FROM ProductTags
+            WHERE pid = :pid
+            """,
+            pid=product_id
+        )
+
+        for tag in tags:
+            app.db.execute(
+                """
+                INSERT INTO ProductTags (pid, tag_name)
+                VALUES (:pid, :name)
+                """,
+                pid=product_id,
+                name=tag
+            )
         return Product.get(product_id)
 
     @staticmethod

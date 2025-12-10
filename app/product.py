@@ -7,6 +7,7 @@ import math
 from .models.user import User
 from functools import wraps
 from flask import current_app as app
+import json
 
 bp = Blueprint('product', __name__)
 
@@ -242,10 +243,8 @@ def create_product():
             # Get seller's price
             price = float(request.form.get('price', '0'))
 
-            # Get extra images
+            # Get  images
             images = request.files.getlist('images')
-            for image in images:
-                print(f"imagename: {image.filename}")
 
             # Get category
             cid = int(request.form.get('cid'))
@@ -254,9 +253,6 @@ def create_product():
             tags = request.form.get('tags', '')
             formatted_tags = [tag.strip() for tag in tags.split(',') if tag.strip()]
             for t in tags:
-                if "," in t:
-                    flash("Tags cannot contain commas.", "danger")
-                    return redirect(request.url)
                 if len(t) > 30:
                     flash("Tags cannot be more than 30 characters")
                     return redirect(request.url)
@@ -300,20 +296,40 @@ def edit_product(product_id):
     if request.method == 'POST':
         try:
             name = request.form.get('name', '').strip()
-            # Description/images intentionally ignored per updated requirements
-            description = None
-            price_raw = request.form.get('price', '').strip()
-            extra_images = []
+            description = request.form.get('description', '').strip()
             cid = int(request.form.get('cid'))
-            available = request.form.get('available') == 'on'
 
+            # Get Tags
+            tags = request.form.get('tags', '')
+            formatted_tags = [tag.strip() for tag in tags.split(',') if tag.strip()]
+            for t in tags:
+                if len(t) > 30:
+                    flash("Tags cannot be more than 30 characters")
+                    return redirect(request.url)
+            print(f"formatted_tags: {formatted_tags}")
+
+            # Convert price to float, erroring if not a number
+            try:
+                price_raw = request.form.get('price', '').strip()
+                price = float(price_raw)
+            except ValueError:
+                flash("Price must be a valid number", "danger")
+                return redirect(request.url)
+
+            # Logic for deciding what images are kept, removed, and added
+            images = request.files.getlist('images')
+            images_to_delete = request.form.getlist("delete_images")
+            print(f"images: {images}, images_delete: {images_to_delete}")
             Product.update(
                 product_id,
                 current_user.id,
                 name=name,
                 description=description,
-                image_urls=extra_images,
-                cid=cid
+                image_urls=images,
+                cid=cid,
+                price=price,
+                tags=formatted_tags,
+                delete_images = images_to_delete
             )
             flash('Product updated successfully.', 'success')
             return redirect(url_for('sellers.seller_inventory'))
