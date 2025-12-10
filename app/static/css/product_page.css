@@ -234,3 +234,20 @@ table.table th {
   overflow-wrap: break-word;
   word-break: break-word;
 }
+
+.tag-container {
+  display: flex;
+  flex-direction: row;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.tag {
+  background-color: whitesmoke;
+  padding: 0.1rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  border: 1px solid #ddd;
+  border-radius: 2rem;
+  font-size: 0.8rem;
+}

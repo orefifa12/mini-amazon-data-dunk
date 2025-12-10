@@ -10,6 +10,8 @@ num_purchases = 2500
 num_categories = 15
 num_feedback = 100000
 
+max_tag_length = 30
+
 Faker.seed(0)
 fake = Faker()
 
@@ -148,6 +150,35 @@ def gen_productImageCsv():
                 curr_id += 1
             print(f'{curr_id} generated.')
 
+def gen_productTags():
+    print('Tags for Products...', end=' ', flush=True)
+    with open('ProductTags.csv', 'w') as f:
+        with open('Products.csv', 'r') as r:
+            reader = csv.reader(r)
+            writer = get_csv_writer(f)
+            curr_id = 0
+
+            for row in reader:
+                pid = int(row[0])
+                
+                # Randomly give 0-5 tags for product
+                random_tag_list_size = random.randint(0,5)
+                tag_set = set()
+                for i in range(random_tag_list_size):
+                    raw_tag = fake.word()[:max_tag_length]
+                    # Remove punctuation to make sure delimiter wont break
+                    random_tag = "".join(ch for ch in raw_tag if ch.isalnum())
+                    # Fallback: ensure non-empty tag
+                    if not random_tag:
+                        random_tag = "tag"
+                    if random_tag in tag_set:
+                        continue
+                    writer.writerow([curr_id, pid, random_tag])
+                    tag_set.add(random_tag)
+                    curr_id += 1
+    print(f'{curr_id} generated.')
+
+
 def gen_inventory():
     print('Inventory...', end=' ', flush=True)
     with open('Inventory.csv', 'w') as f:
@@ -257,7 +288,6 @@ def gen_carts():
         print(f"{num_users} carts generated.")
 
 
-
 def gen_purchases():
     print('Purchases...', end=' ', flush=True)
     with open('Purchases.csv', 'w') as p:
@@ -291,9 +321,6 @@ def gen_purchases():
                     writer.writerow([curr_id, uid, randomized_pid, time_purchased, shipping_status, delivery_date])
                     curr_id += 1
     print(f'{curr_id} generated.')
-
-                    
-
 
 
 def gen_product_feedback(num_feedback, available_pids):
@@ -338,6 +365,7 @@ gen_users()
 gen_categories()
 gen_products()
 gen_productImageCsv()
+gen_productTags()
 gen_inventory()
 gen_carts()
 gen_purchases()
