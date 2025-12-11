@@ -284,7 +284,7 @@
 </div>
 
 <!-- Display for pagination -->
-{% if product|length > 0 %}
+{% if products|length > 0 %}
   <div style="display: flex; flex-direction: row; justify-content: center;">
     <form method="get" action="{{ url_for('product.search') }}" style="display:inline;">
       <input type="hidden" name="search" value="{{ search }}">
