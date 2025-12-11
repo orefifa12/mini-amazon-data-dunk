@@ -338,7 +338,12 @@
         <div class="review-item-container">
             <!-- Name -->
             <div class="review-name-text">
-                {{review.firstname}} {{review.lastname}}
+                <a href="{{ url_for('product_feedback.all_reviews', uid=review[1]) }}"
+                    style="color: inherit; text-decoration: none; cursor: pointer;"
+                    onmouseover="this.style.textDecoration='underline'; this.style.color='#007bff';"
+                    onmouseout="this.style.textDecoration='none'; this.style.color='inherit';">
+                    {{review.firstname}} {{review.lastname}}
+                </a>
             </div>
             <!-- Submitted date -->
             <div class="review-date-text">
@@ -446,7 +451,12 @@
 
                     row.innerHTML = `
                         <div class="review-name-text">
-                            ${fb.firstname} ${fb.lastname}
+                            <a href="/social-guru/${fb.uid}" 
+                               style="color: inherit; text-decoration: none; cursor: pointer;"
+                               onmouseover="this.style.textDecoration='underline'; this.style.color='#007bff';"
+                               onmouseout="this.style.textDecoration='none'; this.style.color='inherit';">
+                                ${fb.firstname} ${fb.lastname}
+                            </a>
                         </div>
 
                         <div class="review-date-text">
