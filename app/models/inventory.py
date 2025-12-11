@@ -34,21 +34,50 @@ class Inventory:
         return [Product(*row) for row in rows]
 
     @staticmethod
-    def list_with_quantity(sid):
+    def list_with_quantity(sid, limit=None, offset=None):
         """
         Return tuples (pid, name, base_price, quantity, seller_price) for a seller.
+        Supports optional pagination to keep the inventory page responsive.
         """
+        limit_clause = ""
+        params = {"sid": sid}
+        if limit is not None:
+            limit_clause += " LIMIT :limit"
+            params["limit"] = int(limit)
+        if offset is not None:
+            limit_clause += " OFFSET :offset"
+            params["offset"] = int(offset)
+
         rows = app.db.execute(
-            """
+            f"""
             SELECT p.id, p.name, i.price, i.quantity, i.price
             FROM Inventory i
             JOIN Products p ON p.id = i.pid
             WHERE i.sid = :sid
             ORDER BY p.name
+            {limit_clause}
             """,
-            sid=sid,
+            **params,
         )
         return rows
+
+    @staticmethod
+    def count_for_seller(sid):
+        """Count how many products a seller has in inventory."""
+        rows = app.db.execute(
+            """SELECT COUNT(*) FROM Inventory WHERE sid = :sid""",
+            sid=sid,
+        )
+        return rows[0][0] if rows else 0
+
+    @staticmethod
+    def product_ids_for_seller(sid):
+        """Get a set of product IDs already in a seller's inventory."""
+        rows = app.db.execute(
+            """SELECT pid FROM Inventory WHERE sid = :sid""",
+            sid=sid,
+        )
+        return {r[0] for r in rows}
 
     @staticmethod
     def add_product(sid, pid, quantity, price=None):
