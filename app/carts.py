@@ -198,7 +198,7 @@ def checkout():
     if error:
         flash(error, 'danger')
         return redirect(url_for('carts.get_cart'))
-
+    
     # Clear coupon from session after successful order
     session.pop('applied_coupon_code', None)
     
