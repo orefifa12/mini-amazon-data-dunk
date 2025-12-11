@@ -436,8 +436,13 @@ def gen_coupons():
                     coupon_codes_used.add(code)
                     break
             
-            # Always percentage discount
-            discount_value = round(random.uniform(5.0, 50.0), 2)
+            discount_type = random.choice(['percentage', 'fixed'])
+            if discount_type == 'percentage':
+                discount_value = round(random.uniform(5.0, 50.0), 2)
+                max_discount = round(random.uniform(10.0, 100.0), 2) if random.random() < 0.3 else None
+            else:
+                discount_value = round(random.uniform(5.0, 100.0), 2)
+                max_discount = None
             
             # Random scope
             scope = random.choice(scopes)
@@ -459,6 +464,7 @@ def gen_coupons():
             else:
                 desc += f' category items'
             
+            min_purchase = round(random.uniform(0.0, 200.0), 2) if random.random() < 0.3 else 0.0
             # Validity dates (80% chance to have dates)
             valid_from = None
             valid_until = None
@@ -486,9 +492,12 @@ def gen_coupons():
             writer.writerow([
                 code,
                 desc,
+                discount_type,
                 discount_value,
                 scope,
                 scope_id,  # None for NULL
+                min_purchase,
+                max_discount,  # None for NULL
                 valid_from,  # None for NULL
                 valid_until,  # None for NULL
                 usage_limit,  # None for NULL
