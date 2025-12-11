@@ -7,6 +7,7 @@ Team
 - Ethan Liao  
 - Mati Gandarias  
 - Cyril Rikh
+- John Park
 
 Milestone 4 Video: youtube.com/watch?v=_6MOLFfOIv0&feature=youtu.be  
 Final Submission Video: TBD  
