@@ -224,10 +224,12 @@ def product_page(product_id):
             "is_more_feedback": is_more_feedback
         })
 
-    # If logged in, show user's previous review (if exists)
+    # If logged in, show user's previous review (if exists) and check purchase status
     user_feedback = None
+    has_purchased = False
     if current_user.is_authenticated:
         user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, product_id)
+        has_purchased = ProductFeedback.has_user_purchased_product(current_user.id, product_id)
 
     # Render product detail page with seller, inventory, and review data
     if product:
@@ -235,6 +237,7 @@ def product_page(product_id):
                              product_info=product,
                              feedback_form=concat_feedback,
                              user_feedback=user_feedback,
+                             has_purchased=has_purchased,
                              secondary_inventory=concat_inventory,
                              is_more_inventory=is_more_inventory,
                              inventory_page=inventory_page,

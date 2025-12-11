@@ -43,6 +43,11 @@
             {% else %}
             <!-- User doesn't have feedback - show submit form -->
             <h3>Submit Your Review</h3>
+            {% if has_purchased is defined and not has_purchased %}
+            <div class="alert alert-warning">
+                <strong>Purchase Required:</strong> You must purchase this product before you can submit a review.
+            </div>
+            {% else %}
             <form method="POST" action="{{ url_for('product_feedback.submit_feedback', pid=product.id) }}">
                 <div class="form-group">
                     <label for="rating">Rating (1-5):</label>
@@ -62,6 +67,7 @@
                 </div>
                 <button type="submit" class="btn btn-primary">Submit Review</button>
             </form>
+            {% endif %}
             {% endif %}
         </div>
     </div>

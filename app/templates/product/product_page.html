@@ -250,10 +250,16 @@
                     </div>
                     <div style="display: flex; flex-direction: column;">
                         {% if user_review is none %}
-                            We want to hear from you!
-                            <a style="margin-top: 1rem;" href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">
-                                Submit a Review
-                            </a>
+                            {% if has_purchased %}
+                                We want to hear from you!
+                                <a style="margin-top: 1rem;" href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">
+                                    Submit a Review
+                                </a>
+                            {% else %}
+                                <div style="color: #666; margin-top: 0.5rem;">
+                                    You must purchase this product before you can submit a review.
+                                </div>
+                            {% endif %}
                         {% else %}
                             <div style="margin-bottom: 0.5rem;">
                                 <strong>Your Review:</strong>

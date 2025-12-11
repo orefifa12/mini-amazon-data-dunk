@@ -178,43 +178,42 @@ class ProductFeedback:
         } for row in rows]
 
     @staticmethod
-    def has_purchased(uid, pid):
+    def has_user_purchased_product(uid, pid):
         """
-        Check if a user has purchased a specific product.
-        Returns True if the user has at least one purchase record for the product.
-        Checks both Orders/OrderItems (current system) and Purchases (legacy data).
+        Check if a user has purchased a product.
+        Checks both the Purchases table (old) and OrderItems table (new ).
+        Returns True if the user has purchased the product, False otherwise.
         """
-        try:
-            # Ensure uid and pid are integers
-            uid = int(uid) if uid is not None else None
-            pid = int(pid) if pid is not None else None
-            
-            if uid is None or pid is None:
-                app.logger.warning(f"has_purchased called with None: uid={uid}, pid={pid}")
-                return False
-            
-            # Check Orders/OrderItems (current purchase system)
-            rows = app.db.execute("""
-                SELECT 1 FROM OrderItems oi
-                JOIN Orders o ON oi.order_id = o.id
-                WHERE o.buyer_id = :uid AND oi.product_id = :pid
-                LIMIT 1
-            """, uid=uid, pid=pid)
-            
-            if rows is not None and len(rows) > 0:
-                app.logger.debug(f"has_purchased check: uid={uid}, pid={pid}, result=True (found in Orders)")
-                return True
-            
-            rows = app.db.execute("""
-                SELECT 1 FROM Purchases 
-                WHERE uid = :uid AND pid = :pid
-                LIMIT 1
-            """, uid=uid, pid=pid)
-            
-            # rows should be a list of tuples from fetchall()
-            result = rows is not None and len(rows) > 0
-            app.logger.debug(f"has_purchased check: uid={uid}, pid={pid}, result={result}, rows_count={len(rows) if rows else 0}")
-            return result
-        except Exception as e:
-            app.logger.error(f"Error in has_purchased: {e}, uid={uid}, pid={pid}")
-            return False
+        # Check Purchases table (legacy system)
+        purchase_rows = app.db.execute(
+            """
+            SELECT COUNT(*) FROM Purchases 
+            WHERE uid = :uid AND pid = :pid
+            """,
+            uid=uid,
+            pid=pid
+        )
+        if purchase_rows and purchase_rows[0][0] > 0:
+            return True
+        
+        # Check OrderItems table (new system)
+        # User must be the buyer and the order item must not be canceled
+        order_rows = app.db.execute(
+            """
+            SELECT COUNT(*) 
+            FROM OrderItems oi
+            JOIN Orders o ON oi.order_id = o.id
+            WHERE o.buyer_id = :uid 
+            AND oi.product_id = :pid 
+            AND oi.status != 'canceled'
+            AND oi.seller_id != :uid
+            """,
+            uid=uid,
+            pid=pid
+        )
+        if order_rows and order_rows[0][0] > 0:
+            return True
+        
+        return False
+
+    
