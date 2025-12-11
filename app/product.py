@@ -54,7 +54,7 @@ def get_highest_cost_k():
     # Return highest cost products as JSON for API consumers
     return jsonify(highestCostProducts)
 
-# Gets searches based on search value, category, sorting, and filters
+# Gets searches based on search value, category, and sorting
 @bp.route('/search/', methods=['GET'])
 def search():
     # Extract raw search term
@@ -166,9 +166,12 @@ def search():
 
 # Gets product page based on selected product ID
 @bp.route('/product/<int:product_id>', methods=['GET'])
-def product_page(product_id):
+def product_page(product_id, search='', search_cid='All'):
     # Fetch full product details including category, price, tags, and images
     product = Product.get(product_id)
+
+    search = request.args.get("search", search)
+    search_cid = request.args.get("search_cid", search_cid)
 
     # Determine main seller’s display name
     seller = User.get(product.main_sid)
@@ -263,7 +266,9 @@ def product_page(product_id):
                              is_more_feedback=is_more_feedback,
                              feedback_page=feedback_page,
                              review_sort=review_sort,
-                             rating_summary=product_rating_summary
+                             rating_summary=product_rating_summary,
+                             search=search,
+                             search_cid=search_cid
                              )
 
 @bp.route('/products/create', methods=['GET', 'POST'])

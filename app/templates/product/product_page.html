@@ -413,15 +413,19 @@
                 data.inventory_rows.forEach(inv => {
                     const row = document.createElement("tr");
                     row.innerHTML = `
-                        <td>${inv.firstname} ${inv.lastname}</td>
+                        <td>
+                            <a href="/seller/${inv.sid}">
+                                ${inv.firstname} ${inv.lastname}
+                            </a>
+                        </td>
                         <td class="fw-bold">$${inv.price}</td>
                         <td>${inv.quantity}</td>
                         <td>
                             <form class="ajax-add-to-cart d-flex">
-                                <input name="quantity" type="number" class="form-control form-control-sm"
-                                    min="1" max="${inv.quantity}" value="1" style="width:75px;" />
-                                <input type="hidden" name="inventory_id" value="${inv.id}" />
-                                <input type="submit" class="add-button" value="+" />
+                                <input name="quantity" type="number" min="1" max="${inv.quantity}" value="1"
+                                    style="width: 75px;" />
+                                <input type="hidden" name="inventory_id" value="${inv.id}">
+                                <input type="submit" class="add-button" value="&#43;" />
                             </form>
                         </td>
                     `;

@@ -182,7 +182,7 @@
           <div class="product-image-container">
             <img src="{{ url_for('static', filename='product-images/' ~ product.image_links[0]) }}"
                 class="product-image"
-                onclick="window.location='{{ url_for('product.product_page', product_id=product.id) }}'"
+                onclick="window.location='{{ url_for('product.product_page', product_id=product.id, search=search, search_cid=search_cid) }}'"
             >
           </div>
     
@@ -191,7 +191,7 @@
             <div class="product-name">
               <a
                 style="font-size: 18px; color: black;"
-                href="{{ url_for('product.product_page', product_id=product.id) }}"
+                href="{{ url_for('product.product_page', product_id=product.id, search=search, search_cid=search_cid) }}"
                 onmouseover="this.style.textDecoration='none'; this.style.color='#ff9107'"
                 onmouseout="this.style.textDecoration='none'; this.style.color='black'"
               >
@@ -257,7 +257,7 @@
                     type="button"
                     onmouseover="this.style.opacity='0.6'"
                     onmouseout="this.style.opacity='1'"
-                    onclick="window.location='{{ url_for('product.product_page', product_id=product.id) }}'"
+                    onclick="window.location='{{ url_for('product.product_page', product_id=product.id, search=search, search_cid=search_cid) }}'"
                   >
                     See options
                   </button>
