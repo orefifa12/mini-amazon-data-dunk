@@ -456,13 +456,17 @@ def gen_coupons():
                 scope_id = random.choice(category_ids)
             
             # Generate description
-            desc = f'{int(discount_value)}% off'
+            if discount_type == 'percentage':
+                desc = f'{int(discount_value)}% off'
+            else:
+                desc = f'${discount_value:.0f} off'
+
             if scope == 'cart':
                 desc += ' your entire order'
             elif scope == 'product':
-                desc += f' selected product'
+                desc += ' selected product'
             else:
-                desc += f' category items'
+                desc += ' category items'
             
             min_purchase = round(random.uniform(0.0, 200.0), 2) if random.random() < 0.3 else 0.0
             # Validity dates (80% chance to have dates)
