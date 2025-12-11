@@ -231,6 +231,7 @@ def seller_products_search():
     sid = current_user.id
     q = request.args.get('q', '').strip()
     limit = request.args.get('limit', 20)
-    exclude_pids = Inventory.product_ids_for_seller(sid)
-    results = Product.search_available_basic(q, limit=limit, exclude_pids=exclude_pids)
+    # Include all products so newly created items are discoverable immediately.
+    # Inventory.add_product will still prevent duplicates server-side.
+    results = Product.search_available_basic(q, limit=limit)
     return jsonify(results)
