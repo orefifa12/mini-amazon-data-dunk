@@ -205,7 +205,10 @@ def gen_inventory():
                     else:
                         random_quantity = int((random.random() ** 3) * 100000)
 
-                    price = f'{str(fake.random_int(max=1000))}.{fake.random_int(max=99):02}' 
+                    # Ensure price is never 0.00
+                    dollars = fake.random_int(min=1, max=1000)
+                    cents = fake.random_int(min=0, max=99)
+                    price = f"{dollars}.{cents:02}"
                     
                     # id, sid, pid, quantity, price 
                     inv_writer.writerow([curr_id, main_sid, pid, random_quantity, price])
