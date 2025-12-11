@@ -1,4 +1,5 @@
 from flask import current_app as app
+from decimal import Decimal
 
 
 class Order:
@@ -216,30 +217,9 @@ class Order:
             # Check if query is a number for exact order ID match
             try:
                 exact_order_id = int(q)
-                # For numeric queries, use exact match on order ID and partial match on other fields
-                where_extra = """
-                AND (
-                    o.id = :exact_order_id
-                    OR o.status::text ILIKE :q
-                    OR o.ship_name ILIKE :q 
-                    OR o.ship_city ILIKE :q 
-                    OR o.ship_state ILIKE :q 
-                    OR o.ship_postal ILIKE :q
-                    OR EXISTS (
-                        SELECT 1 FROM OrderItems oi2
-                        JOIN Products p2 ON oi2.product_id = p2.id
-                        WHERE oi2.order_id = o.id AND p2.name ILIKE :q
-                    )
-                    OR EXISTS (
-                        SELECT 1 FROM OrderItems oi3
-                        JOIN Users u ON oi3.seller_id = u.id
-                        WHERE oi3.order_id = o.id 
-                        AND (u.firstname || ' ' || u.lastname) ILIKE :q
-                    )
-                )
-                """
+                # Numeric: do an exact match on order ID only
+                where_extra = "AND o.id = :exact_order_id"
                 params['exact_order_id'] = exact_order_id
-                params['q'] = f"%{q}%"
             except ValueError:
                 # For non-numeric queries, use partial matching on all fields (no exact order ID match)
                 where_extra = """
@@ -277,13 +257,16 @@ class Order:
                 o.ship_state,
                 o.ship_postal,
                 o.ship_country,
+                o.coupon_code,
+                o.discount_amount,
                 COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS total_amount,
                 COUNT(oi.line_no) AS item_count
             FROM Orders o
             LEFT JOIN OrderItems oi ON o.id = oi.order_id
             WHERE o.buyer_id = :buyer_id {where_extra}
             GROUP BY o.id, o.created_at, o.status, o.ship_name, o.ship_addr1, o.ship_addr2, 
-                     o.ship_city, o.ship_state, o.ship_postal, o.ship_country
+                     o.ship_city, o.ship_state, o.ship_postal, o.ship_country,
+                     o.coupon_code, o.discount_amount
             ORDER BY o.created_at DESC
             LIMIT :limit OFFSET :offset
             ''',
@@ -298,8 +281,12 @@ class Order:
             lines = Order.buyer_order_lines(order_id, buyer_id)
             
             # Recalculate totals excluding self-purchases
-            filtered_total = sum(line['quantity'] * line['unit_price'] for line in lines)
+            filtered_total = sum(Decimal(line['quantity']) * Decimal(line['unit_price']) for line in lines)
             filtered_count = len(lines)
+            discount_amount = Decimal(r[11] or 0)
+            net_total = filtered_total - discount_amount
+            if net_total < 0:
+                net_total = Decimal('0')
             
             summaries.append({
                 'order_id': order_id,
@@ -312,7 +299,10 @@ class Order:
                 'ship_state': r[7],
                 'ship_postal': r[8],
                 'ship_country': r[9],
+                'coupon_code': r[10],
+                'discount_amount': discount_amount,
                 'total_amount': filtered_total,
+                'net_total': net_total,
                 'item_count': filtered_count,
                 'lines': lines
             })
