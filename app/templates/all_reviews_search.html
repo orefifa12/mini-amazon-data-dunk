@@ -4,20 +4,58 @@
 
 <div class="container mt-4">
     <div class="row">
-        <div class="col-md-6 offset-md-3">
+        <div class="col-md-8 offset-md-2">
             <h1 class="mb-4">Search User Reviews</h1>
-            <p class="lead">Enter a user ID to view their feedback</p>
+            <p class="lead">Search for a user by name or ID to view their reviews</p>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
             
             <form method="POST" action="{{ url_for('product_feedback.search_user_feedback') }}">
                 <div class="form-group">
-                    <label for="user_id">User ID:</label>
-                    <input type="number" class="form-control" id="user_id" name="user_id" required min="0" placeholder="Enter user ID">
+                    <label for="search_type">Search by:</label>
+                    <select class="form-control mb-2" id="search_type" name="search_type" onchange="updateSearchPlaceholder()">
+                        <option value="name" selected>Name</option>
+                        <option value="id">User ID</option>
+                    </select>
                 </div>
-                <button type="submit" class="btn btn-primary">Search User Feedback</button>
+                <div class="form-group">
+                    <label for="search_query">Search Query:</label>
+                    <input type="text" class="form-control" id="search_query" name="search_query" required 
+                           placeholder="Enter user's first or last name" autofocus>
+                </div>
+                <button type="submit" class="btn btn-primary">Search</button>
             </form>
         </div>
     </div>
 </div>
+
+<script>
+function updateSearchPlaceholder() {
+    const searchType = document.getElementById('search_type').value;
+    const searchQuery = document.getElementById('search_query');
+    
+    if (searchType === 'id') {
+        searchQuery.type = 'number';
+        searchQuery.placeholder = 'Enter user ID (number)';
+        searchQuery.min = '0';
+    } else {
+        searchQuery.type = 'text';
+        searchQuery.placeholder = 'Enter user\'s first or last name';
+        searchQuery.removeAttribute('min');
+    }
+}
+</script>
 
 {% endblock %}
 

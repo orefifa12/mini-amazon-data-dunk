@@ -113,3 +113,31 @@ WHERE id = :id
             lastname=lastname,
             address=address)
         return User(*rows[0]) if rows else None
+
+    @staticmethod
+    def update_balance(uid, amount):
+        rows = app.db.execute("""
+                UPDATE Users
+                SET balance = balance + :amount
+                WHERE id = :uid
+                RETURNING id, email, firstname, lastname, address, balance
+            """,
+            uid = uid,
+            amount = amount)
+        return User(*rows[0]) if rows else None
+
+    @staticmethod
+    def search_by_name(name_query, limit=20):
+        """Search users by first name or last name (case-insensitive partial match)"""
+        search_term = f"%{name_query}%"
+        rows = app.db.execute("""
+            SELECT id, email, firstname, lastname, address, balance, is_seller
+            FROM Users
+            WHERE firstname ILIKE :search OR lastname ILIKE :search 
+               OR (firstname || ' ' || lastname) ILIKE :search
+            ORDER BY firstname, lastname
+            LIMIT :limit
+        """,
+        search=search_term,
+        limit=limit)
+        return [User(*row) for row in rows]
