@@ -170,24 +170,8 @@ def register():
 @bp.route('/account/purchase_history')
 @login_required
 def purchase_history():
-    rows = app.db.execute(
-        """
-        SELECT
-            oi.order_id AS id,               
-            p.name       AS product_name,  
-            oi.quantity  AS quantity,  
-            o.created_at AS time_purchased,   
-            o.status     AS shipping_status,  
-            oi.fulfilled_at AS delivery_date                  
-        FROM Orders o
-        JOIN OrderItems oi ON o.id = oi.order_id
-        JOIN Products p    ON oi.product_id = p.id
-        WHERE o.buyer_id = :uid
-        ORDER BY o.created_at DESC, oi.order_id DESC, oi.line_no
-        """,
-        uid = current_user.id
-    )
-    return render_template('purchase_history.html', purchase_history = rows, active_tab = 'purchase_history')
+    # Reuse the buyer orders page to show the buyer's order history.
+    return redirect(url_for('carts.buyer_orders'))
 
 @bp.route('/<int:uid>/purchases', methods=['GET'])
 @login_required

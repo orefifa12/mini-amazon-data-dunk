@@ -61,7 +61,7 @@ def seller_inventory():
                          total_inventory=total_inventory)
 
 
-@bp.route('/seller/inventory/add', methods=['POST'])
+@bp.route('/seller/inventory/add', methods=['GET', 'POST'])
 @seller_required
 def add_inventory():
     """
@@ -69,6 +69,9 @@ def add_inventory():
     Requires: product_id, quantity. Price optional (defaults to base price).
     Prevents duplicates and validates inputs.
     """
+    if request.method == 'GET':
+        return render_template('seller_inventory_add.html')
+
     sid = current_user.id
     
     try:

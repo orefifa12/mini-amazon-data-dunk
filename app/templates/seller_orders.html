@@ -71,7 +71,7 @@
 
           <h6>Your Line Items</h6>
           <div class="table-responsive">
-            <table class="table table-sm table-bordered">
+            <table class="table table-sm table-bordered orders-table">
               <thead class="thead-light">
                 <tr>
                   <th>Line</th>
@@ -80,7 +80,7 @@
                   <th>Unit Price</th>
                   <th>Subtotal</th>
                   <th>Status</th>
-                  <th>Actions</th>
+                  <th class="text-center">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -108,22 +108,24 @@
                     </td>
                     <td>
                       {% if ln.status == 'pending' %}
-                        <form method="post" action="{{ url_for('sellers.fulfill_line') }}" style="display: inline;">
-                          <input type="hidden" name="order_id" value="{{ s.order_id }}"/>
-                          <input type="hidden" name="line_no" value="{{ ln.line_no }}"/>
-                          <button class="btn btn-sm btn-success" type="submit" 
-                                  onclick="return confirm('Mark this item as fulfilled?');">
-                            <i class="fa fa-check"></i> Fulfill
-                          </button>
-                        </form>
-                        <form method="post" action="{{ url_for('sellers.cancel_line') }}" style="display: inline;">
-                          <input type="hidden" name="order_id" value="{{ s.order_id }}"/>
-                          <input type="hidden" name="line_no" value="{{ ln.line_no }}"/>
-                          <button class="btn btn-sm btn-warning" type="submit" 
-                                  onclick="return confirm('Cancel this item? Inventory will be restored.');">
-                            <i class="fa fa-times"></i> Cancel
-                          </button>
-                        </form>
+                        <div class="line-actions">
+                          <form method="post" action="{{ url_for('sellers.fulfill_line') }}">
+                            <input type="hidden" name="order_id" value="{{ s.order_id }}"/>
+                            <input type="hidden" name="line_no" value="{{ ln.line_no }}"/>
+                            <button class="btn btn-success" type="submit" 
+                                    onclick="return confirm('Mark this item as fulfilled?');">
+                              <i class="fa fa-check"></i> Fulfill
+                            </button>
+                          </form>
+                          <form method="post" action="{{ url_for('sellers.cancel_line') }}">
+                            <input type="hidden" name="order_id" value="{{ s.order_id }}"/>
+                            <input type="hidden" name="line_no" value="{{ ln.line_no }}"/>
+                            <button class="btn btn-warning" type="submit" 
+                                    onclick="return confirm('Cancel this item? Inventory will be restored.');">
+                              <i class="fa fa-times"></i> Cancel
+                            </button>
+                          </form>
+                        </div>
                       {% else %}
                         <span class="text-muted">—</span>
                       {% endif %}
