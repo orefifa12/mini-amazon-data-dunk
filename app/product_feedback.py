@@ -101,12 +101,46 @@ def delete_feedback(pid):
 @login_required
 @bp.route('/my-feedback')
 def my_feedback():
-    """Show all feedback submitted by the current user"""
+    """Show all feedback submitted by the current user (both product and seller reviews)"""
     if not current_user.is_authenticated:
         flash('Please log in to view your feedback.', 'warning')
         return redirect(url_for('users.login'))
     
-    feedback_data = ProductFeedback.get_all_feedback_with_product_info(current_user.id)
+    # Get product feedback
+    product_feedback = ProductFeedback.get_all_feedback_with_product_info(current_user.id)
+    
+    # Get seller feedback
+    from .models.seller_feedback import SellerFeedback
+    seller_feedback = SellerFeedback.get_all_feedback_with_seller_info(current_user.id)
+    
+    # Combine and sort by time_submitted (reverse chronological)
+    all_feedback = []
+    
+    # Add product reviews with type indicator
+    for pf in product_feedback:
+        all_feedback.append({
+            'type': 'product',
+            'id': pf['pid'],
+            'name': pf['product_name'],
+            'rating': pf['rating'],
+            'review_text': pf['review_text'],
+            'time_submitted': pf['time_submitted'],
+            'price': pf.get('product_price'),
+        })
+    
+    # Add seller reviews with type indicator
+    for sf in seller_feedback:
+        all_feedback.append({
+            'type': 'seller',
+            'id': sf['sid'],
+            'name': f"{sf['seller_firstname']} {sf['seller_lastname']}",
+            'rating': sf['rating'],
+            'review_text': sf['review_text'],
+            'time_submitted': sf['time_submitted'],
+        })
+    
+    # Sort by time_submitted in reverse chronological order
+    all_feedback.sort(key=lambda x: x['time_submitted'], reverse=True)
     
     return render_template('my_feedback.html',
-                         feedback_data=feedback_data)
+                         feedback_data=all_feedback)

@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <h1 class="mb-4">{{ seller.firstname }} {{ seller.lastname }}</h1>
+            <p class="lead">Seller Profile</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Seller Information</h5>
+                    <p class="card-text">
+                        <strong>Name:</strong> {{ seller.firstname }} {{ seller.lastname }}<br>
+                        <strong>Email:</strong> {{ seller.email }}<br>
+                        {% if seller.address %}
+                        <strong>Address:</strong> {{ seller.address }}<br>
+                        {% endif %}
+                    </p>
+                    {% if rating_summary and rating_summary.review_count > 0 %}
+                    <hr>
+                    <h6>Seller Rating Summary</h6>
+                    <p class="card-text mb-0">
+                        <strong>Average Rating:</strong>
+                        {% set avg = rating_summary.avg_rating %}
+                        {{ "%.1f"|format(avg) }} / 5.0
+                        {% set num_of_full_stars = avg|int %}
+                        {% set has_half_star = 1 if avg - num_of_full_stars >= 0.5 else 0 %}
+                        {% set empty_stars = 5 - num_of_full_stars - has_half_star %}
+                        {% for i in range(num_of_full_stars) %}
+                        <span class="text-warning">★</span>
+                        {% endfor %}
+                        {% if has_half_star %}
+                        <span class="text-warning" style="position: relative; display: inline-block; width: 1em;">
+                            <span style="color: #ffc107; position: absolute; overflow: hidden; width: 50%;">★</span>
+                            <span style="color: #e4e5e9;">★</span>
+                        </span>
+                        {% endif %}
+                        {% for i in range(empty_stars) %}
+                        <span style="color: #e4e5e9;">★</span>
+                        {% endfor %}
+                        <br>
+                        <strong>Total Reviews:</strong> {{ rating_summary.review_count }} review{{ 's' if
+                        rating_summary.review_count != 1 else '' }}
+                    </p>
+                    {% else %}
+                    <hr>
+                    <p class="card-text text-muted mb-0">No reviews yet</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if can_review %}
+            <div class="card mb-4">
+                <div class="card-body">
+                    {% if user_feedback %}
+                    <h5 class="card-title">Your Review</h5>
+                    <p>You have already submitted a review for this seller.</p>
+                    <div class="rating mb-2">
+                        {% for i in range(1, 6) %}
+                        {% if i <= user_feedback[2] %} <span class="text-warning">★</span>
+                            {% else %}
+                            <span class="text-muted">☆</span>
+                            {% endif %}
+                            {% endfor %}
+                            <span class="ml-2 badge badge-primary">{{ user_feedback[2] }}/5</span>
+                    </div>
+                    {% if user_feedback[3] %}
+                    <p class="card-text">{{ user_feedback[3] }}</p>
+                    {% endif %}
+                    <a href="{{ url_for('seller_feedback.submit_feedback', sid=seller.id) }}"
+                        class="btn btn-primary mt-2">
+                        Edit Your Review
+                    </a>
+                    {% else %}
+                    <h5 class="card-title">Leave a Review</h5>
+                    <p>You have ordered from this seller. Share your experience!</p>
+                    <a href="{{ url_for('seller_feedback.submit_feedback', sid=seller.id) }}" class="btn btn-primary">
+                        Submit Review
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="mb-0">All Reviews</h3>
+                {% if reviews and reviews|length > 0 %}
+                <div>
+                    <label for="review_sort" class="mr-2">Sort by:</label>
+                    <select id="review_sort" class="form-control form-control-sm d-inline-block" style="width: auto;"
+                        onchange="sortReviews(this.value)">
+                        <option value="date" {% if review_sort=='date' %}selected{% endif %}>Newest First</option>
+                        <option value="date_asc" {% if review_sort=='date_asc' %}selected{% endif %}>Oldest First
+                        </option>
+                        <option value="rating" {% if review_sort=='rating' %}selected{% endif %}>Highest Rating</option>
+                        <option value="rating_asc" {% if review_sort=='rating_asc' %}selected{% endif %}>Lowest Rating
+                        </option>
+                    </select>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if reviews %}
+            <div class="reviews-container">
+                {% for review in reviews %}
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">
+                                {{ review.reviewer_firstname }} {{ review.reviewer_lastname }}
+                            </h6>
+                            <div class="rating">
+                                {% for i in range(1, 6) %}
+                                {% if i <= review.rating %} <span class="text-warning">★</span>
+                                    {% else %}
+                                    <span class="text-muted">☆</span>
+                                    {% endif %}
+                                    {% endfor %}
+                                    <span class="ml-2 badge badge-primary">{{ review.rating }}/5</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted mb-2">
+                            <small>Posted: {{ review.time_submitted.strftime('%Y-%m-%d %H:%M') if review.time_submitted
+                                else 'N/A' }}</small>
+                        </p>
+                        {% if review.review_text %}
+                        <p class="card-text">{{ review.review_text }}</p>
+                        {% else %}
+                        <p class="text-muted"><em>No written review provided</em></p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                <h4>No reviews yet</h4>
+                <p>This seller hasn't received any reviews yet.</p>
+            </div>
+            {% endif %}
+
+            <div class="mt-4">
+                <a href="{{ url_for('index.index') }}" class="btn btn-secondary">
+                    ← Back to Home
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .rating {
+        font-size: 1.2em;
+    }
+
+    .card {
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        transition: box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+</style>
+
+<script>
+    // Sort reviews by changing URL parameter and reloading
+    function sortReviews(sortValue) {
+        const url = new URL(window.location);
+        url.searchParams.set('review_sort', sortValue);
+        window.location.href = url.toString();
+    }
+</script>
+
+{% endblock %}

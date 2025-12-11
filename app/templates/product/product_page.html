@@ -60,7 +60,14 @@
             <!-- Product Name -->
             <div class="product-title">{{ product_info.name }}</div>
             <!-- Seller Link -->
-            <div>Owned by {{ seller_name }}</div>
+            <div>Owned by
+                {% if product_info.main_sid %}
+                <a href="{{ url_for('seller_feedback.seller_profile', sid=product_info.main_sid) }}">{{ seller_name
+                    }}</a>
+                {% else %}
+                {{ seller_name }}
+                {% endif %}
+            </div>
             <!-- Product Category -->
             <div class="category-container">
                 <div class="category-text">Category:</div>
@@ -194,7 +201,9 @@
                 {% for inventory in secondary_inventory %}
                 <tr>
                     <td>
-                        {{ inventory.firstname }} {{ inventory.lastname }}
+                        <a href="{{ url_for('seller_feedback.seller_profile', sid=inventory.sid) }}">
+                            {{ inventory.firstname }} {{ inventory.lastname }}
+                        </a>
                     </td>
                     <td class="fw-bold">${{ inventory.price }}</td>
                     <td>{{ inventory.quantity }}</td>
@@ -279,7 +288,50 @@
     </div>
     <!-- Display all reviews -->
     <div id="reviews" class="review-list">
-        <div class="reviews-list-title">Reviews</div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <div class="reviews-list-title">Reviews</div>
+                {% if rating_summary and rating_summary.review_count > 0 %}
+                <div class="mt-2">
+                    <strong>Average Rating:</strong>
+                    {% set avg = rating_summary.avg_rating %}
+                    {{ "%.1f"|format(avg) }} / 5.0
+                    {% set num_of_full_stars = avg|int %}
+                    {% set has_half_star = 1 if avg - num_of_full_stars >= 0.5 else 0 %}
+                    {% set empty_stars = 5 - num_of_full_stars - has_half_star %}
+                    {% for i in range(num_of_full_stars) %}
+                    <span class="text-warning">★</span>
+                    {% endfor %}
+                    {% if has_half_star %}
+                    <span class="text-warning" style="position: relative; display: inline-block; width: 1em;">
+                        <span style="color: #ffc107; position: absolute; overflow: hidden; width: 50%;">★</span>
+                        <span style="color: #e4e5e9;">★</span>
+                    </span>
+                    {% endif %}
+                    {% for i in range(empty_stars) %}
+                    <span style="color: #e4e5e9;">★</span>
+                    {% endfor %}
+                    <span class="ml-2">({{ rating_summary.review_count }} review{{ 's' if rating_summary.review_count !=
+                        1 else '' }})</span>
+                </div>
+                {% else %}
+                <div class="mt-2 text-muted">No reviews yet</div>
+                {% endif %}
+            </div>
+            {% if feedback_form and feedback_form|length > 0 %}
+            <div>
+                <label for="review_sort" class="mr-2">Sort by:</label>
+                <select id="review_sort" class="form-control form-control-sm d-inline-block" style="width: auto;"
+                    onchange="sortReviews(this.value)">
+                    <option value="date" {% if review_sort=='date' %}selected{% endif %}>Newest First</option>
+                    <option value="date_asc" {% if review_sort=='date_asc' %}selected{% endif %}>Oldest First</option>
+                    <option value="rating" {% if review_sort=='rating' %}selected{% endif %}>Highest Rating</option>
+                    <option value="rating_asc" {% if review_sort=='rating_asc' %}selected{% endif %}>Lowest Rating
+                    </option>
+                </select>
+            </div>
+            {% endif %}
+        </div>
         <!-- If revies exist, display -->
         {% if feedback_form and feedback_form|length > 0 %}
         {% for review in feedback_form %}
@@ -336,6 +388,14 @@
     let currentInventoryPage = {{ inventory_page }};
     let currentFeedbackPage = {{ feedback_page }}
 
+    // Sort reviews by changing URL parameter and reloading
+    function sortReviews(sortValue) {
+        const url = new URL(window.location);
+        url.searchParams.set('review_sort', sortValue);
+        url.searchParams.set('feedback_page', 1); // Reset to first page
+        window.location.href = url.toString();
+    }
+
     // Load additional sellers via AJAX pagination (triggered by "Show More Sellers")
     function loadMoreSellers() {
         currentInventoryPage += 1;
@@ -373,8 +433,9 @@
     // Load additional product reviews via AJAX pagination
     function loadMoreReviews() {
         currentFeedbackPage += 1;
+        const sortValue = document.getElementById('review_sort') ? document.getElementById('review_sort').value : 'date';
 
-        fetch(`?feedback_page=${currentFeedbackPage}&ajax=feedback`)
+        fetch(`?feedback_page=${currentFeedbackPage}&ajax=feedback&review_sort=${sortValue}`)
             .then(r => r.json())
             .then(data => {
                 let tbody = document.querySelector("#reviews");

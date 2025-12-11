@@ -89,11 +89,11 @@ CREATE TABLE ProductFeedback (
 
 CREATE TABLE SellerFeedback (
     uid INT NOT NULL REFERENCES Users(id),
-    -- sid INT NOT NULL REFERENCES Sellers(id),
+    sid INT NOT NULL REFERENCES Users(id),
     rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
     review_text TEXT,
-    time_submitted timestamp without time zone NOT NULL DEFAULT (current_timestamp AT TIME ZONE 'UTC')
-    -- PRIMARY KEY (uid, sid)
+    time_submitted timestamp without time zone NOT NULL DEFAULT (current_timestamp AT TIME ZONE 'UTC'),
+    PRIMARY KEY (uid, sid)
 );
 
 CREATE TABLE Carts (
