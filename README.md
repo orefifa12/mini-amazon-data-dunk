@@ -50,6 +50,7 @@ search_by_name(): Finds users by partial, case-insensitive match on first name, 
 Products Guru - John Park
 --------------------------------------
 `app/product.py` - This is the blueprint that owns all product routes. all product components that call to the backend utilize these routes. 
+
 * `_seller_required()`: An internal helper method that checks if the user is both logged in and a seller.
 * `get_highest_cost_k()`: Finds the k most expensive products in the db (deprecated)
 * `search()`: Returns the results of searches based on the category, sorting, filters, and seach value.
