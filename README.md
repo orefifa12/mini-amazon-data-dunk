@@ -107,8 +107,42 @@ Database:
 * `db/load.sql`: Loads the csv data into the tables.
 * `db/triggers.sql`: Allows for auto triggering of updating review data (`review_count` and `review_score`) when a review is added/updated/deleted.
 
-Carts Guru
+Carts Guru - Ethan Liao
 --------------------------------------
+Scope: cart operations, checkout, orders, and coupon application (`app/carts.py`, `app/models/carts.py`, `app/models/order.py`, `app/models/coupon.py`).
+
+Routes (`app/carts.py`)
+- `GET /cart` renders the cart; if a coupon is in session it re-prices items and shows discounts.
+- `POST /cart/update/<iid>` adjusts quantity (0 removes) with inventory bounds.
+- `POST /cart/add` JSON/AJAX add-to-cart with quantity/inventory validation.
+- `POST /cart/apply_coupon` validates + stores a coupon in session; clears on invalid/expired/prior-use.
+- `POST /cart/checkout` calls `Carts.create_order`, passes any coupon, and clears cart/session coupon on success.
+
+Cart model (`app/models/carts.py`)
+- `get_user_cart(uid)` returns cart rows with product/inventory metadata.
+- `add_to_cart`, `update_quantity`, `remove_item`, `clear_cart` manage rows with inventory checks.
+- `create_order(uid, coupon_code=None)` flow:
+  - Optionally re-price via `Coupon.apply_to_cart`.
+  - Re-check inventory and buyer balance.
+  - Insert `Orders` + `OrderItems`, decrement inventory, move buyer funds to sellers, clear cart.
+  - Persist `coupon_code`/`discount_amount`; increment coupon usage when applied.
+
+Order model (`app/models/order.py`)
+- `seller_order_summaries`/`seller_order_lines` give seller-scoped views and fulfillment data.
+- `buyer_order_summaries`/`buyer_order_lines` return buyer views, filter self-purchases, and surface coupon code/discount.
+- `fulfill_line`/`cancel_line` enforce seller authorization and update order status; `cancel_line` restores inventory.
+- `_update_order_status` rolls up line statuses to order status.
+
+Coupon model (`app/models/coupon.py`)
+- `get_by_code` loads and normalizes types; datetimes coerced to UTC-aware.
+- `is_valid` checks active flag, validity window, and usage_limit vs. usage_count.
+- `apply_to_cart` scopes discounts (`cart`/`product`/`category`), applies percentage discounts per item, returns discounted items + total + coupon info.
+- `increment_usage` bumps `usage_count` after successful order use.
+Templates
+- `buyer_order.html`
+Schema notes
+- `Coupons`: `code`, percent `discount_value`, `scope` (+ optional `scope_id`), `valid_from`/`valid_until`, `usage_limit`/`usage_count`, `is_active`, `created_at`.
+- `Orders`: stores `coupon_code` and `discount_amount` for auditability.
 
 Sellers Guru - Cyril Rikh
 --------------------------------------
