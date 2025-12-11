@@ -180,7 +180,8 @@ def buyer_orders():
     return render_template('buyer_orders.html',
                            summaries=summaries,
                            q=q,
-                           page=page)
+                           page=page,
+                           active_tab='purchase_history')
 
 @bp.route('/cart/checkout', methods=['POST'])
 def checkout():

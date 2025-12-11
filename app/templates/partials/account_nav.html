@@ -1,0 +1,14 @@
+<div class="account-nav" role="group">
+  <a class="account-nav__link {% if active_tab == 'balance' %}active{% endif %}" href="{{ url_for('users.account_balance') }}">
+    Balance
+  </a>
+  <a class="account-nav__link {% if active_tab == 'update_info' %}active{% endif %}" href="{{ url_for('users.update_info') }}">
+    Update Profile Info
+  </a>
+  <a class="account-nav__link {% if active_tab == 'reviews' %}active{% endif %}" href="{{ url_for('product_feedback.my_feedback') }}">
+    My Reviews
+  </a>
+  <a class="account-nav__link {% if active_tab == 'purchase_history' %}active{% endif %}" href="{{ url_for('carts.buyer_orders') }}">
+    Purchase History
+  </a>
+</div>

@@ -58,15 +58,12 @@ def get_highest_cost_k():
 @bp.route('/search/', methods=['GET'])
 def search():
     # Extract raw search term
-    search = request.args.get("search")
-    search = search.lstrip().rstrip()
+    search = (request.args.get("search") or "").strip()
 
     # Get category ID
     search_cid = request.args.get("categories")
 
-    # If user submits empty search with no category refinement, redirect safely
-    if (search == "" and search_cid in (None, "", "All")):
-        return redirect(request.referrer or url_for('index.index'))
+    # If user submits an empty search with no category, show full catalog instead of redirecting
 
     # Get sorting Option
     sort_option = request.args.get("sortby")

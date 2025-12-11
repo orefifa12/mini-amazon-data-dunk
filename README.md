@@ -112,6 +112,13 @@ Carts Guru
 
 Sellers Guru
 --------------------------------------
+Tools for sellers to manage products and orders.
+- Inventory: browse your catalog, adjust quantities/prices, edit product details, and remove listings. Add new items via the dedicated “Add Product to Inventory” flow or create brand-new products.
+- Orders (Seller): view and fulfill/cancel line items you’re responsible for, with clearer action buttons and status badges. Pending lines can be fulfilled or canceled; fulfilled/canceled lines are locked.
+- Seller navigation: quick access from the header under “Seller Tools” (Inventory and Orders).
+Notes:
+- You cannot delete an inventory item that’s still in a buyer’s cart.
+- Newly created products appear in the add-to-inventory search immediately.
 
 Social Guru
 --------------------------------------

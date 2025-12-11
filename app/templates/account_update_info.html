@@ -4,23 +4,7 @@
 
 <h1>My Account</h1>
 
-<div class="btn-group mb-3" role="group">
-  <a class="btn btn-secondary {% if active_tab == 'balance' %}active{% endif %}"
-    href="{{ url_for('users.account_balance') }}">
-    Balance
-  </a>
-  <a class="btn btn-secondary {% if active_tab == 'update_info' %}active{% endif %}"
-    href="{{ url_for('users.update_info') }}">
-    Update Profile Info
-  </a>
-  <a class="btn btn-secondary {% if active_tab == 'reviews' %}active{% endif %}"
-    href="{{ url_for('product_feedback.my_feedback') }}">
-    My Reviews
-  <a class="btn btn-secondary {% if active_tab == 'purchase_history' %}active{% endif %}"
-     href="{{ url_for('users.purchase_history') }}">
-    Purchase History
-  </a>
-</div>
+{% include 'partials/account_nav.html' %}
 
 <form action="" method="post" novalidate>
   {{ form.hidden_tag() }}

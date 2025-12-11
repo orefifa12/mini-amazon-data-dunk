@@ -16,7 +16,12 @@ def index():
             current_user.id, datetime.datetime(1980, 9, 14, 0, 0, 0))
     else:
         purchases = None
+
+    # lightweight featured set for the hero grid
+    featured_products = Product.get_all_available()[:6]
+
     # render the page by adding information to the index.html file
     return render_template('index.html',
-                           purchase_history=purchases
+                           purchase_history=purchases,
+                           featured_products=featured_products
                            )

@@ -1,15 +1,61 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div style="display: flex; justify-content: center; align-items: center; height: 70vh;">
-  <div style="font-size: 3rem; text-align: center; animation: fadeIn 1.5s ease-in-out; font-weight: 600;">
-    Welcome to Data Dunkazon
+<section class="hero">
+  <div>
+    <div class="hero-eyebrow">Marketplace</div>
+    <h1 style="text-align:center;">Welcome to Data Dunkazon.</h1>
+    <div class="hero-ctas" style="justify-content:center; text-align:center; flex-wrap: wrap;">
+      <a class="btn-primary-solid" href="{{ url_for('product.search') }}">Browse Products</a>
+      {% if current_user.is_authenticated and not current_user.is_seller %}
+        <a class="btn-primary-ghost" href="{{ url_for('users.become_seller') }}">Become a Seller</a>
+      {% else %}
+        <a class="btn-primary-ghost" href="{{ url_for('sellers.seller_inventory') }}">Manage Inventory</a>
+      {% endif %}
+      {% if current_user.is_authenticated %}
+        <a class="btn-primary-ghost" href="{{ url_for('carts.buyer_orders') }}">My Orders (Buyer)</a>
+        {% if current_user.is_seller %}
+          <a class="btn-primary-ghost" href="{{ url_for('sellers.seller_orders') }}">My Orders (Seller)</a>
+        {% endif %}
+      {% else %}
+        <a class="btn-primary-ghost" href="{{ url_for('users.login') }}">Sign in</a>
+      {% endif %}
+    </div>
   </div>
-  <style>
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-  </style>
+</section>
+
+<div class="grid-heading">
+  <h3 style="margin:0;">Featured products</h3>
+  <a class="dd-pill" href="{{ url_for('product.search') }}">View all</a>
+</div>
+
+<div class="card-grid">
+  {% for product in featured_products %}
+    {% set img = product.image_links[0] if product.image_links and product.image_links|length > 0 else None %}
+    <a class="product-card" href="{{ url_for('product.product_page', product_id=product.id) }}">
+      <div class="product-img">
+        {% if img %}
+          <img src="{{ url_for('static', filename='product-images/' ~ img) }}" alt="{{ product.name }} image">
+        {% else %}
+          <div class="muted">No image</div>
+        {% endif %}
+      </div>
+      <div class="product-body">
+        <div class="badge-soft">{{ product.category_name or 'Product' }}</div>
+        <h5 style="margin:0.35rem 0 0;">{{ product.name }}</h5>
+        <div class="price">
+          {% if product.price %}
+            ${{ '%.2f'|format(product.price) }}
+          {% else %}
+            See pricing
+          {% endif %}
+        </div>
+        <div class="muted">Stock: {{ product.quantity if product.quantity is not none else '—' }}</div>
+      </div>
+    </a>
+  {% endfor %}
+  {% if featured_products|length == 0 %}
+    <div class="muted">No products to feature yet.</div>
+  {% endif %}
 </div>
 {% endblock %}

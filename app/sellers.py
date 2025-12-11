@@ -4,6 +4,8 @@ from flask_login import login_required, current_user
 from functools import wraps
 from .models.inventory import Inventory
 from .models.product import Product
+from sqlalchemy.exc import IntegrityError
+from psycopg2.errors import ForeignKeyViolation
 
 bp = Blueprint('sellers', __name__)
 
@@ -61,7 +63,7 @@ def seller_inventory():
                          total_inventory=total_inventory)
 
 
-@bp.route('/seller/inventory/add', methods=['POST'])
+@bp.route('/seller/inventory/add', methods=['GET', 'POST'])
 @seller_required
 def add_inventory():
     """
@@ -69,6 +71,9 @@ def add_inventory():
     Requires: product_id, quantity. Price optional (defaults to base price).
     Prevents duplicates and validates inputs.
     """
+    if request.method == 'GET':
+        return render_template('seller_inventory_add.html')
+
     sid = current_user.id
     
     try:
@@ -130,6 +135,11 @@ def remove_inventory():
             raise ValueError("The creator of the product cannot remove their inventory.")
         Inventory.remove(sid, pid)
         flash('Product removed from your inventory.', 'success')
+    except IntegrityError as e:
+        if isinstance(getattr(e, "orig", None), ForeignKeyViolation):
+            flash('Cannot remove this product because it is still in one or more carts. Ask the buyer to remove it or set the quantity to 0 instead.', 'warning')
+        else:
+            flash('Error removing product. Please try again.', 'danger')
     except ValueError as e:
         flash(str(e), 'danger')
     except Exception as e:
@@ -231,6 +241,7 @@ def seller_products_search():
     sid = current_user.id
     q = request.args.get('q', '').strip()
     limit = request.args.get('limit', 20)
-    exclude_pids = Inventory.product_ids_for_seller(sid)
-    results = Product.search_available_basic(q, limit=limit, exclude_pids=exclude_pids)
+    # Include all products so newly created items are discoverable immediately.
+    # Inventory.add_product will still prevent duplicates server-side.
+    results = Product.search_available_basic(q, limit=limit)
     return jsonify(results)
