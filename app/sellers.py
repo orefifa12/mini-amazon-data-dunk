@@ -125,6 +125,9 @@ def remove_inventory():
     
     try:
         pid = int(request.form['pid'])
+        product = Product.get(pid)
+        if product.main_sid == sid:
+            raise ValueError("The creator of the product cannot remove their inventory.")
         Inventory.remove(sid, pid)
         flash('Product removed from your inventory.', 'success')
     except ValueError as e:
