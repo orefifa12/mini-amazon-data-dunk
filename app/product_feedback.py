@@ -1,6 +1,7 @@
 from flask import render_template, request, flash, redirect, url_for
 from flask_login import login_required, current_user
 from .models.product_feedback import ProductFeedback
+from .models.purchase import Purchase
 from .models.user import User
 
 from flask import Blueprint
@@ -131,9 +132,17 @@ def submit_feedback(pid):
     if not product:
         flash('Product not found!', 'error')
         return redirect(url_for('index.index'))
-    
+
+    # Check if user has purchased this product
+    has_purchased = Purchase.has_purchased_product(current_user.id, pid)
+
     # Get existing feedback if any
     user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, pid)
+
+    # User can review if they've purchased OR if they have existing feedback (edge case: purchase records deleted)
+    # Priority: If purchased, always allow review (even after deletion)
+    can_review = has_purchased or (user_feedback and len(user_feedback) > 0)
+
     
     if request.method == 'POST':
         rating = request.form.get('rating')
@@ -142,21 +151,36 @@ def submit_feedback(pid):
         if not rating:
             flash('Please select a rating.', 'error')
             return render_template('product_feedback_form.html',
-                                 product=product,
-                                 user_feedback=user_feedback)
+                                   product=product,
+                                   user_feedback=user_feedback,
+                                   has_purchased=has_purchased,
+                                   can_review=can_review)
         
         try:
+            is_new_submission = not (user_feedback and len(user_feedback) > 0)
+            if is_new_submission and not has_purchased:
+                flash('You must purchase this product before you can submit a review.', 'error')
+                return render_template('product_feedback_form.html',
+                                       product=product,
+                                       user_feedback=user_feedback,
+                                       has_purchased=has_purchased,
+                                       can_review=can_review)
+
             rating = int(rating)
             if rating < 1 or rating > 5:
                 flash('Rating must be between 1 and 5.', 'error')
                 return render_template('product_feedback_form.html',
-                                     product=product,
-                                     user_feedback=user_feedback)
+                                       product=product,
+                                       user_feedback=user_feedback,
+                                       has_purchased=has_purchased,
+                                       can_review=can_review)
         except ValueError:
             flash('Invalid rating format.', 'error')
             return render_template('product_feedback_form.html',
-                                 product=product,
-                                 user_feedback=user_feedback)
+                                   product=product,
+                                   user_feedback=user_feedback,
+                                   has_purchased=has_purchased,
+                                   can_review=can_review)
         
         # Add or update feedback - note the correct parameter order: uid, pid, rating, review_text
         ProductFeedback.add_or_update_feedback(current_user.id, pid, rating, review_text)
@@ -165,8 +189,10 @@ def submit_feedback(pid):
     
     # GET request - show the form
     return render_template('product_feedback_form.html',
-                         product=product,
-                         user_feedback=user_feedback)
+                           product=product,
+                           user_feedback=user_feedback,
+                           has_purchased=has_purchased,
+                           can_review=can_review)
 
 @login_required
 @bp.route('/product/<int:pid>/feedback/delete', methods=['POST'])

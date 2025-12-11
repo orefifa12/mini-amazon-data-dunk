@@ -338,46 +338,160 @@ def gen_purchases():
     print(f'{curr_id} generated.')
 
 def gen_product_feedback(num_feedback, available_pids):
+    # First, build a set of valid (uid, pid) pairs from actual purchases
+    print('Product Feedback...', end=' ', flush=True)
+    print('Loading purchases...', end=' ', flush=True)
+    
+    purchased_pairs = set()  # Set of (uid, pid) tuples representing actual purchases
+    
+    # Read Purchases.csv to get purchase records
+    try:
+        with open('Purchases.csv', 'r') as p:
+            purchase_reader = csv.reader(p)
+            for row in purchase_reader:
+                if len(row) >= 3:
+                    uid = int(row[1])  # uid is in column 1
+                    pid = int(row[2])   # pid is in column 2
+                    purchased_pairs.add((uid, pid))
+    except FileNotFoundError:
+        print('Warning: Purchases.csv not found. Skipping purchase-based feedback generation.')
+        return
+    
+    # Also check OrderItems.csv for purchases through the order system
+    try:
+        # First, read Orders.csv to build a mapping of order_id -> buyer_id
+        orders_dict = {}
+        try:
+            with open('Orders.csv', 'r') as ord:
+                orders_reader = csv.reader(ord)
+                for row in orders_reader:
+                    if len(row) >= 2:
+                        order_id = int(row[0])  # id (order_id)
+                        buyer_id = int(row[1])  # buyer_id
+                        orders_dict[order_id] = buyer_id
+        except FileNotFoundError:
+            pass  # Orders.csv might not exist yet
+        
+        # Now read OrderItems and match with orders
+        with open('OrderItems.csv', 'r') as o:
+            order_reader = csv.reader(o)
+            for row in order_reader:
+                if len(row) >= 7:
+                    order_id = int(row[0])  # order_id
+                    product_id = int(row[3])  # product_id
+                    status = row[6] if len(row) > 6 else 'pending'  # status
+                    
+                    # Only count non-canceled orders
+                    if status.lower() != 'canceled' and order_id in orders_dict:
+                        buyer_id = orders_dict[order_id]
+                        purchased_pairs.add((buyer_id, product_id))
+    except FileNotFoundError:
+        pass  # OrderItems.csv might not exist, that's okay
+    
+    print(f'Found {len(purchased_pairs)} purchase records.', end=' ', flush=True)
+    
+    if len(purchased_pairs) == 0:
+        print('No purchases found. Cannot generate product feedback.')
+        return
+    
+    # Convert to list for random selection
+    purchased_list = list(purchased_pairs)
+    
+    # Assign each product a "true mean rating"
+    product_quality = {}
+    for pid in available_pids:
+        # weighted distribution of product quality
+        r = random.random()
+        if r < 0.1:        # 10% terrible products
+            mean_rating = random.uniform(1.2, 2.3)
+        elif r < 0.7:      # 60% average / good
+            mean_rating = random.uniform(2.8, 4.2)
+        else:              # 30% great products
+            mean_rating = random.uniform(4.3, 4.8)
+        product_quality[pid] = mean_rating
+
+    # Track which (uid, pid) pairs already have feedback to avoid duplicates
+    # (since database has UNIQUE constraint on (uid, pid))
+    feedback_given = set()
+    
+    # Limit num_feedback to the number of available purchase pairs
+    max_possible_feedback = min(num_feedback, len(purchased_pairs))
+    
     with open('ProductFeedback.csv', 'w') as f:
         writer = get_csv_writer(f)
-        print('Product Feedback...', end=' ', flush=True)
+        feedback_id = 0
+        attempts = 0
+        max_attempts = max_possible_feedback * 10  # Prevent infinite loop
+        
+        while feedback_id < max_possible_feedback and attempts < max_attempts:
+            attempts += 1
+            if feedback_id % 2000 == 0:
+                print(f'{feedback_id}...', end=' ', flush=True)
+            
+            # Randomly select a purchase pair
+            uid, pid = random.choice(purchased_list)
+            
+            # Skip if this user already reviewed this product (UNIQUE constraint)
+            if (uid, pid) in feedback_given:
+                continue
+            
+            # sample rating around product_quality[pid]
+            base = product_quality.get(pid, 3.0)  # Default to 3.0 if product not in quality dict
+            rating = int(random.gauss(base, 0.6))  # add some noise
+            
+            # clamp to 1–5
+            rating = max(1, min(5, rating))
+            
+            review_text = fake.paragraph(nb_sentences=fake.random_int(min=1, max=4))
+            time_submitted = fake.date_time()
+            
+            writer.writerow([feedback_id, uid, pid, rating, review_text, time_submitted])
+            feedback_given.add((uid, pid))
+            feedback_id += 1
 
-        # Assign each product a "true mean rating"
-        product_quality = {}
-        for pid in available_pids:
-            # weighted distribution of product quality
+        if feedback_id < num_feedback:
+            print(f'{feedback_id} generated (limited by {len(purchased_pairs)} available purchases, requested {num_feedback})')
+        else:
+            print(f'{feedback_id} generated (from {len(purchased_pairs)} possible purchases)')
+
+def gen_seller_feedback(num_feedback, available_seller_ids):    
+    if not available_seller_ids:
+        print("Warning: No sellers found in Users.csv!")
+        return
+
+    with open('SellerFeedback.csv', 'w') as f:
+        # Assign each seller a "true mean rating" using marketplace-skewed weighting
+        seller_quality = {}
+        for sid in available_seller_ids:
             r = random.random()
-            if r < 0.1:        # 10% terrible products
-                mean_rating = random.uniform(1.2, 2.3)
-            elif r < 0.7:      # 60% average / good
-                mean_rating = random.uniform(2.8, 4.2)
-            else:              # 30% great products
-                mean_rating = random.uniform(4.3, 4.8)
-
-            product_quality[pid] = mean_rating
-
+            if r < 0.60:        # 60% excellent sellers
+                mean_rating = random.uniform(4.5, 4.9)
+            elif r < 0.90:      # next 30% good sellers
+                mean_rating = random.uniform(4.0, 4.4)
+            elif r < 0.98:      # 8% mediocre sellers
+                mean_rating = random.uniform(3.0, 3.8)
+            else:               # 2% poor sellers
+                mean_rating = random.uniform(1.5, 2.8)
+            seller_quality[sid] = mean_rating
+        writer = get_csv_writer(f)
+        print('Seller Feedback...', end=' ', flush=True)
         for id in range(num_feedback):
             if id % 2000 == 0:
                 print(f'{id}...', end=' ')
-
             uid = fake.random_int(min=0, max=num_users)
-            pid = fake.random_element(elements=available_pids)
-
-            # sample rating around product_quality[pid]
-            base = product_quality[pid]
-            rating = int(random.gauss(base, 0.6))  # add some noise
-
-            # clamp to 1–5
-            rating = max(1, min(5, rating))
-
+            sid = fake.random_element(elements=available_seller_ids)
+            # Sample rating around seller-specific mean rating
+            base = seller_quality[sid]
+            rating = int(random.gauss(base, 0.4))  # less noise than products
+            rating = max(1, min(5, rating))        # clamp to 1–5
             review_text = fake.paragraph(nb_sentences=fake.random_int(min=1, max=4))
             time_submitted = fake.date_time()
-
-            writer.writerow([id, uid, pid, rating, review_text, time_submitted])
-
+            writer.writerow([uid, sid, rating, review_text, time_submitted])
         print(f'{num_feedback} generated')
+    return
 
-def gen_seller_feedback(num_feedback, available_seller_ids):    
+
+   
     if not available_seller_ids:
         print("Warning: No sellers found in Users.csv!")
         return
