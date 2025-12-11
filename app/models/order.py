@@ -213,28 +213,56 @@ class Order:
         
         # If search query provided, search in order ID, shipping info, or product names
         if q:
-            # Use a subquery to check if any product in the order matches
-            where_extra = """
-            AND (
-                o.id::text ILIKE :q 
-                OR o.ship_name ILIKE :q 
-                OR o.ship_city ILIKE :q 
-                OR o.ship_state ILIKE :q 
-                OR o.ship_postal ILIKE :q
-                OR EXISTS (
-                    SELECT 1 FROM OrderItems oi2
-                    JOIN Products p2 ON oi2.product_id = p2.id
-                    WHERE oi2.order_id = o.id AND p2.name ILIKE :q
+            # Check if query is a number for exact order ID match
+            try:
+                exact_order_id = int(q)
+                # For numeric queries, use exact match on order ID and partial match on other fields
+                where_extra = """
+                AND (
+                    o.id = :exact_order_id
+                    OR o.status::text ILIKE :q
+                    OR o.ship_name ILIKE :q 
+                    OR o.ship_city ILIKE :q 
+                    OR o.ship_state ILIKE :q 
+                    OR o.ship_postal ILIKE :q
+                    OR EXISTS (
+                        SELECT 1 FROM OrderItems oi2
+                        JOIN Products p2 ON oi2.product_id = p2.id
+                        WHERE oi2.order_id = o.id AND p2.name ILIKE :q
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM OrderItems oi3
+                        JOIN Users u ON oi3.seller_id = u.id
+                        WHERE oi3.order_id = o.id 
+                        AND (u.firstname || ' ' || u.lastname) ILIKE :q
+                    )
                 )
-                OR EXISTS (
-                    SELECT 1 FROM OrderItems oi3
-                    JOIN Users u ON oi3.seller_id = u.id
-                    WHERE oi3.order_id = o.id 
-                    AND (u.firstname || ' ' || u.lastname) ILIKE :q
+                """
+                params['exact_order_id'] = exact_order_id
+                params['q'] = f"%{q}%"
+            except ValueError:
+                # For non-numeric queries, use partial matching on all fields (no exact order ID match)
+                where_extra = """
+                AND (
+                    o.status::text ILIKE :q
+                    OR o.ship_name ILIKE :q 
+                    OR o.ship_city ILIKE :q 
+                    OR o.ship_state ILIKE :q 
+                    OR o.ship_postal ILIKE :q
+                    OR EXISTS (
+                        SELECT 1 FROM OrderItems oi2
+                        JOIN Products p2 ON oi2.product_id = p2.id
+                        WHERE oi2.order_id = o.id AND p2.name ILIKE :q
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM OrderItems oi3
+                        JOIN Users u ON oi3.seller_id = u.id
+                        WHERE oi3.order_id = o.id 
+                        AND (u.firstname || ' ' || u.lastname) ILIKE :q
+                    )
                 )
-            )
-            """
-            params['q'] = f"%{q}%"
+                """
+                params['q'] = f"%{q}%"
 
         rows = app.db.execute(
             f'''

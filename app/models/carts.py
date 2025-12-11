@@ -189,7 +189,7 @@ class Carts:
                 seller_totals[seller_id] = 0.0
             seller_totals[seller_id] += item_total
 
-        # Step 2: Validate buyer balance
+        # Step 2: Validate buyer balance (after discount)
         if buyer_balance < total_cost:
             return None, f'Insufficient balance. You have ${buyer_balance:.2f}, but need ${total_cost:.2f}.'
 

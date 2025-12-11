@@ -47,18 +47,17 @@
                 {% endfor %}
             </tbody>
             <tfoot>
+                {% set ns = namespace(subtotal=0) %}
+                {% for item in cartInfo %}
+                    {% set ns.subtotal = ns.subtotal + (item.price * item.quantity) %}
+                {% endfor %}
                 <tr>
                     <td colspan="3" style="text-align: right; font-weight: bold;">Subtotal:</td>
-                    <td style="font-weight: bold;">
-                        {% set ns = namespace(subtotal=0) %}
-                        {% for item in cartInfo %}
-                            {% set ns.subtotal = ns.subtotal + (item.price * item.quantity) %}
-                        {% endfor %}
-                        ${{ "%.2f"|format(ns.subtotal) }}
-                    </td>
+                    <td style="font-weight: bold;">${{ "%.2f"|format(ns.subtotal) }}</td>
                 </tr>
             </tfoot>
             </table>
+            
             <div style="text-align: right; margin-top: 20px;">
                 <form action="{{ url_for('carts.checkout') }}" method="POST" style="display: inline;">
                     <button type="submit" class="btn btn-primary" style="padding: 10px 30px; font-size: 16px;">Checkout</button>

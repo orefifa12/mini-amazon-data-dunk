@@ -110,6 +110,6 @@ def checkout():
     if error:
         flash(error, 'danger')
         return redirect(url_for('carts.get_cart'))
-
+    
     flash(f"Order #{order_id} placed successfully!", "success")
     return redirect(url_for('carts.buyer_orders'))
