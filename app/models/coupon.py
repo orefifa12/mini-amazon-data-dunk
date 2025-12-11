@@ -19,6 +19,26 @@ class Coupon:
         self.usage_count = usage_count
         self.is_active = is_active
         self.created_at = created_at
+
+    @staticmethod
+    def _normalize_datetime(value):
+        """
+        Convert various datetime representations to timezone-aware UTC datetimes.
+        Ensures comparisons are between offset-aware objects.
+        """
+        if not value:
+            return None
+
+        # Strings may come back without timezone info; treat them as UTC.
+        if isinstance(value, str):
+            value = datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+        if isinstance(value, datetime):
+            if value.tzinfo is None:
+                return value.replace(tzinfo=UTC)
+            return value.astimezone(UTC)
+
+        return value
     
     @staticmethod
     def get_by_code(code):
@@ -65,6 +85,10 @@ class Coupon:
         else:
             scope_id_value = int(scope_id_value)
         
+        valid_from_value = Coupon._normalize_datetime(r[6])
+        valid_until_value = Coupon._normalize_datetime(r[7])
+        created_at_value = Coupon._normalize_datetime(r[11])
+
         return Coupon(
             id=r[0],
             code=r[1],
@@ -72,12 +96,12 @@ class Coupon:
             discount_value=float(r[3]) if r[3] else 0.0,
             scope=r[4],
             scope_id=scope_id_value,
-            valid_from=r[6] if r[6] else None,
-            valid_until=r[7] if r[7] else None,
+            valid_from=valid_from_value,
+            valid_until=valid_until_value,
             usage_limit=usage_limit_value,
             usage_count=int(r[9]) if r[9] else 0,
             is_active=is_active_value,
-            created_at=r[11] if r[11] else None
+            created_at=created_at_value
         )
     
     def is_valid(self):
@@ -89,17 +113,13 @@ class Coupon:
         
         # Check valid_from
         if self.valid_from:
-            valid_from_dt = self.valid_from
-            if isinstance(valid_from_dt, str):
-                valid_from_dt = datetime.fromisoformat(valid_from_dt.replace('Z', '+00:00'))
+            valid_from_dt = Coupon._normalize_datetime(self.valid_from)
             if now < valid_from_dt:
                 return False
         
         # Check valid_until
         if self.valid_until:
-            valid_until_dt = self.valid_until
-            if isinstance(valid_until_dt, str):
-                valid_until_dt = datetime.fromisoformat(valid_until_dt.replace('Z', '+00:00'))
+            valid_until_dt = Coupon._normalize_datetime(self.valid_until)
             if now > valid_until_dt:
                 return False
         
