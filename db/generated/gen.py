@@ -408,6 +408,103 @@ def gen_seller_feedback(num_feedback, available_seller_ids):
         print(f'{num_feedback} generated')
     return
 
+def gen_coupons():
+    """Generate random coupon codes for testing."""
+    num_coupons = 20  # Number of coupons to generate
+    with open('Coupons.csv', 'w') as f:
+        writer = get_csv_writer(f)
+        print('Coupons...', end=' ', flush=True)
+        
+        # Get available product and category IDs for scoped coupons
+        product_ids = list(range(min(1000, num_products)))  # Use first 1000 products
+        category_ids = list(range(num_categories))
+        
+        scopes = ['cart', 'category', 'product']
+        
+        coupon_codes_used = set()
+        
+        for i in range(num_coupons):
+            # Generate unique coupon code
+            while True:
+                code = fake.lexify(text='??????', letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789').upper()
+                if code not in coupon_codes_used:
+                    coupon_codes_used.add(code)
+                    break
+            
+            # Always percentage discount
+            discount_type = 'percentage'
+            discount_value = round(random.uniform(5.0, 50.0), 2)
+            
+            # Random scope
+            scope = random.choice(scopes)
+            
+            # Set scope_id based on scope (use None for NULL values, not empty strings)
+            if scope == 'cart':
+                scope_id = None
+            elif scope == 'product':
+                scope_id = random.choice(product_ids)
+            else:  # category
+                scope_id = random.choice(category_ids)
+            
+            # Generate description
+            desc = f'{int(discount_value)}% off'
+            if scope == 'cart':
+                desc += ' your entire order'
+            elif scope == 'product':
+                desc += f' selected product'
+            else:
+                desc += f' category items'
+            
+            # No minimum purchase
+            min_purchase = 0.0
+            
+            # No max discount
+            max_discount = None
+            
+            # Validity dates (80% chance to have dates)
+            valid_from = None
+            valid_until = None
+            if random.random() < 0.8:
+                days_ago = random.randint(0, 30)
+                days_ahead = random.randint(30, 365)
+                valid_from = (datetime.now(UTC) - timedelta(days=days_ago)).strftime('%Y-%m-%d %H:%M:%S')
+                valid_until = (datetime.now(UTC) + timedelta(days=days_ahead)).strftime('%Y-%m-%d %H:%M:%S')
+            
+            # Usage limit (40% chance to have one)
+            usage_limit = None
+            if random.random() < 0.4:
+                usage_limit = random.randint(10, 1000)
+            
+            # Usage count (start at 0)
+            usage_count = 0
+            
+            # Active status (90% active)
+            is_active = random.random() < 0.9
+            
+            # Created at timestamp
+            created_at = (datetime.now(UTC) - timedelta(days=random.randint(0, 365))).strftime('%Y-%m-%d %H:%M:%S')
+            
+            # Write row (use None for NULL values - CSV writer will output empty fields)
+            writer.writerow([
+                code,
+                desc,
+                discount_type,
+                discount_value,
+                scope,
+                scope_id,  # None for NULL
+                min_purchase,
+                max_discount,  # None for NULL
+                valid_from,  # None for NULL
+                valid_until,  # None for NULL
+                usage_limit,  # None for NULL
+                usage_count,
+                str(is_active).lower(),
+                created_at
+            ])
+        
+        print(f'{num_coupons} coupons generated.')
+    return
+
 
 # UNMARK WHEN CREATED
 gen_users()
@@ -422,3 +519,4 @@ available_seller_ids = get_seller_ids()
 available_pids = list(range(num_products))  # Or read from Products.csv if needed
 gen_product_feedback(num_feedback, available_pids)
 gen_seller_feedback(num_feedback, available_seller_ids)
+gen_coupons()
