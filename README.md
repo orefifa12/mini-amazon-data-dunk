@@ -154,5 +154,61 @@ Notes:
 - You cannot delete an inventory item that’s still in a buyer’s cart.
 - Newly created products appear in the add-to-inventory search immediately.
 
-Social Guru
+Social Guru - David Boham
 --------------------------------------
+`app/product_feedback.py` - This is the blueprint that owns all product feedback routes. All product review components that call to the backend utilize these routes.
+
+* `all_reviews_search()`: Renders the search form page (`/social-guru`) to find users by name or ID.
+* `all_reviews(uid)`: Shows all reviews (product and seller) by a specific user with pagination (10 reviews per page, sorted reverse chronologically).
+* `search_user_feedback()`: Handles user search form submission (`/social-guru/search`). Searches by name or ID, redirects to single match or shows selection page for multiple matches.
+* `submit_feedback(pid)`: Handles product review submission (`/product/<pid>/feedback`). GET renders the form, POST processes submission or update. Validates rating (1-5) and handles existing reviews.
+* `delete_feedback(pid)`: Deletes a product review (`/product/<pid>/feedback/delete`).
+* `my_feedback()`: Lists all reviews authored by the current user (`/my-feedback`). Combines product and seller reviews, sorted reverse chronologically.
+
+`app/seller_feedback.py` - This is the blueprint that owns all seller feedback routes. All seller review components that call to the backend utilize these routes.
+
+* `submit_feedback(sid)`: Handles seller review submission (`/seller/<sid>/feedback`). GET renders the form, POST processes submission or update. Validates that user has ordered from seller and prevents self-reviewing.
+* `delete_feedback(sid)`: Deletes a seller review (`/seller/<sid>/feedback/delete`).
+* `seller_profile(sid)`: Public view of a seller with their reviews (`/seller/<sid>`). Shows summary ratings, all reviews with sorting options, and review submission link if eligible.
+
+`app/models/product_feedback.py` - Handles all product feedback-related database operations.
+
+* `get_recent_by_uid(uid, limit)`: Gets the most recent feedback posts by a user ID (with product info).
+* `get_recent_reviews(limit)`: Gets recent reviews with product and user information for main page display.
+* `get_all_by_pid(pid, sort_by)`: Fetches all feedback for a product with sorting support (by date or rating, ascending/descending).
+* `get_by_uid_and_pid(uid, pid)`: Gets feedback for a specific user and product pair.
+* `add_or_update_feedback(uid, pid, rating, review_text)`: Creates or updates feedback for a product. If feedback exists, updates it; otherwise inserts new record.
+* `delete_feedback(uid, pid)`: Deletes feedback for a user-product pair.
+* `get_all_feedback_with_product_info(uid)`: Gets all product feedback with product information for a user (no limit, sorted reverse chronologically).
+
+`app/models/seller_feedback.py` - Handles all seller feedback-related database operations.
+
+* `get_by_uid_and_sid(uid, sid)`: Gets feedback for a specific user and seller pair.
+* `add_or_update_feedback(uid, sid, rating, review_text)`: Creates or updates feedback for a seller. If feedback exists, updates it; otherwise inserts new record.
+* `delete_feedback(uid, sid)`: Deletes feedback for a user-seller pair.
+* `get_rating_summary(sid)`: Calculates and returns average rating and total review count for a seller.
+* `get_all_by_sid(sid, sort_by)`: Gets all feedback for a seller with sorting support (by date or rating, ascending/descending).
+* `get_all_feedback_with_seller_info(uid)`: Gets all seller feedback with seller information for a user (sorted reverse chronologically).
+* `has_ordered_from_seller(uid, sid)`: Checks if a user has ordered from a seller (required before allowing review).
+
+Templates:
+
+* `app/templates/product_feedback_form.html` - Contains the HTML form used to submit/edit/delete product reviews.
+* `app/templates/seller_feedback_form.html` - Contains the HTML form used to submit/edit/delete seller reviews.
+* `app/templates/my_feedback.html` - Contains the HTML for displaying all reviews authored by the current user (product and seller combined).
+* `app/templates/all_reviews_search.html` - Contains the HTML search form to find users by name or ID.
+* `app/templates/all_reviews_search_results.html` - Contains the HTML for displaying multiple user matches when searching.
+* `app/templates/all_reviews.html` - Contains the HTML for displaying all reviews by a specific user (product and seller combined, paginated).
+* `app/templates/seller_profile.html` - Contains the HTML for displaying a seller's public profile with summary ratings, review lists, and review submission.
+* `app/templates/product/product_page.html` - Contains product review submission link, summary ratings, and review lists with sorting.
+* `app/templates/buyer_orders.html` - Contains "Rate Seller" buttons next to each seller in order items.
+* `app/templates/account.html` - Contains "My Reviews" tab linking to personal feedback management page.
+
+Database:
+* `db/data/ProductFeedback.csv`: Stores the data for initial product reviews.
+* `db/data/SellerFeedback.csv`: Stores the data for initial seller reviews.
+* `db/create.sql`: Contains table creation for ProductFeedback and SellerFeedback tables.
+* `db/load.sql`: Loads the CSV data into the feedback tables.
+* `db/triggers.sql`: Contains triggers for auto-updating product review statistics (`review_count` and `review_score`) when reviews are added/updated/deleted.
+* `db/generated/gen.py`: Contains the script for randomly generating initial product and seller feedback data with realistic rating distributions.
+

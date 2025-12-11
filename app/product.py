@@ -1,6 +1,8 @@
 from flask import render_template, request, jsonify, flash, Blueprint, redirect, url_for
 from flask_login import current_user, login_required
 from .models.product import Product
+from .models.purchase import Purchase
+
 from .models.product_feedback import ProductFeedback
 from .models.inventory import Inventory
 import math
@@ -242,10 +244,13 @@ def product_page(product_id, search='', search_cid='All'):
             "is_more_feedback": is_more_feedback_ajax
         })
 
-    # If logged in, show user's previous review (if exists)
+    # If logged in, show user's previous review (if exists) and purchase status
     user_feedback = None
+    has_purchased = False
+
     if current_user.is_authenticated:
         user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, product_id)
+        has_purchased = Purchase.has_purchased_product(current_user.id, product_id)
 
     # Calculate product rating summary
     product_rating_summary = {
@@ -265,6 +270,7 @@ def product_page(product_id, search='', search_cid='All'):
                              seller_name=seller_name,
                              is_more_feedback=is_more_feedback,
                              feedback_page=feedback_page,
+                             has_purchased=has_purchased,
                              review_sort=review_sort,
                              rating_summary=product_rating_summary,
                              search=search,

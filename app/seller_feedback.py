@@ -82,12 +82,20 @@ def seller_profile(sid):
     review_sort = request.args.get("review_sort", default="date", type=str)
     if review_sort not in ['date', 'rating', 'rating_asc', 'date_asc']:
         review_sort = 'date'
+
+    # Pagination params
+    page = request.args.get("page", default=1, type=int)
+    page = max(1, page)
+    per_page = 10
     
     # Get rating summary
     rating_summary = SellerFeedback.get_rating_summary(sid)
     
-    # Get all reviews for this seller with sorting
-    reviews = SellerFeedback.get_all_by_sid(sid, sort_by=review_sort)
+    # Get paginated reviews for this seller with sorting
+    reviews, total_reviews = SellerFeedback.get_all_by_sid_paginated(
+        sid, sort_by=review_sort, page=page, per_page=per_page
+    )
+    total_pages = (total_reviews + per_page - 1) // per_page
     
     # Check if current user can review (has ordered and hasn't reviewed yet)
     can_review = False
@@ -103,5 +111,9 @@ def seller_profile(sid):
                          can_review=can_review,
                          user_feedback=user_feedback,
                          rating_summary=rating_summary,
-                         review_sort=review_sort)
+                         review_sort=review_sort,
+                         page=page,
+                         total_pages=total_pages,
+                         total_reviews=total_reviews,
+                         per_page=per_page)
 

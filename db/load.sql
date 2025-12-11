@@ -50,6 +50,18 @@ SELECT pg_catalog.setval('public.productfeedback_id_seq',
                          (SELECT COALESCE(MAX(id)+1, 1) FROM ProductFeedback),
                          false);
 
+-- Load SellerFeedback, keeping only the most recent review per user-seller pair
+CREATE TEMP TABLE temp_sellerfeedback (uid INT, sid INT, rating INT, review_text TEXT, time_submitted timestamp);
+\COPY temp_sellerfeedback FROM 'SellerFeedback.csv' WITH DELIMITER ',' NULL '' CSV;
+
+-- Insert most recent review per (uid, sid) combination to satisfy PK
+INSERT INTO SellerFeedback (uid, sid, rating, review_text, time_submitted)
+SELECT DISTINCT ON (uid, sid) uid, sid, rating, review_text, time_submitted
+FROM temp_sellerfeedback
+ORDER BY uid, sid, time_submitted DESC;
+
+DROP TABLE temp_sellerfeedback;
+
 \COPY Inventory FROM 'Inventory.csv' WITH DELIMITER ',' NULL '' CSV;
 SELECT pg_catalog.setval('public.inventory_id_seq',
                          (SELECT COALESCE(MAX(id)+1, 1) FROM Inventory),
@@ -63,8 +75,7 @@ SELECT pg_catalog.setval('public.orders_id_seq',
                          false);
 
 \COPY OrderItems (order_id, line_no, seller_id, product_id, quantity, unit_price, status, fulfilled_at) FROM 'OrderItems.csv' WITH DELIMITER ',' NULL '' CSV;
-
-\COPY Coupons (code, description, discount_value, scope, scope_id, valid_from, valid_until, usage_limit, usage_count, is_active, created_at) FROM 'Coupons.csv' WITH DELIMITER ',' NULL '' CSV;
+\COPY Coupons (code, description, discount_type, discount_value, scope, scope_id, min_purchase, max_discount, valid_from, valid_until, usage_limit, usage_count, is_active, created_at) FROM 'Coupons.csv' WITH DELIMITER ',' NULL '' CSV;
 SELECT pg_catalog.setval('public.coupons_id_seq',
                          (SELECT COALESCE(MAX(id)+1, 1) FROM Coupons),
                          false);
