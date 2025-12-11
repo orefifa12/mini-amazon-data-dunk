@@ -83,12 +83,13 @@ class SellerFeedback:
 
     @staticmethod
     def get_all_by_sid(sid, sort_by='date'):
-        """Get all feedback for a seller with sorting support.
-        
-        Args:
-            sid: Seller ID
-            sort_by: 'date' (default, newest first) or 'rating' (highest first)
-        """
+        """Get all feedback for a seller with sorting support (legacy, unpaginated)."""
+        reviews, _ = SellerFeedback.get_all_by_sid_paginated(sid, sort_by=sort_by, page=1, per_page=10_000_000)
+        return reviews
+
+    @staticmethod
+    def get_all_by_sid_paginated(sid, sort_by='date', page=1, per_page=10):
+        """Get feedback for a seller with sorting and pagination support."""
         order_clause = "ORDER BY sf.time_submitted DESC"
         if sort_by == 'rating':
             order_clause = "ORDER BY sf.rating DESC, sf.time_submitted DESC"
@@ -96,7 +97,18 @@ class SellerFeedback:
             order_clause = "ORDER BY sf.rating ASC, sf.time_submitted DESC"
         elif sort_by == 'date_asc':
             order_clause = "ORDER BY sf.time_submitted ASC"
-        
+
+        page = max(1, page)
+        per_page = max(1, per_page)
+        offset = (page - 1) * per_page
+
+        total_rows = app.db.execute(
+            """
+            SELECT COUNT(*) FROM SellerFeedback WHERE sid = :sid
+            """,
+            sid=sid
+        )[0][0]
+
         rows = app.db.execute(
             f"""
             SELECT sf.uid, sf.sid, sf.rating, sf.review_text, sf.time_submitted,
@@ -105,10 +117,13 @@ class SellerFeedback:
             JOIN Users u ON sf.uid = u.id
             WHERE sf.sid = :sid
             {order_clause}
+            LIMIT :limit OFFSET :offset
             """,
-            sid=sid
+            sid=sid,
+            limit=per_page,
+            offset=offset
         )
-        return [
+        reviews = [
             {
                 'uid': r[0],
                 'sid': r[1],
@@ -119,6 +134,7 @@ class SellerFeedback:
                 'reviewer_lastname': r[6],
             } for r in rows
         ]
+        return reviews, total_rows
 
     @staticmethod
     def get_all_feedback_with_seller_info(uid):

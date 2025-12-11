@@ -50,6 +50,18 @@ SELECT pg_catalog.setval('public.productfeedback_id_seq',
                          (SELECT COALESCE(MAX(id)+1, 1) FROM ProductFeedback),
                          false);
 
+-- Load SellerFeedback, keeping only the most recent review per user-seller pair
+CREATE TEMP TABLE temp_sellerfeedback (uid INT, sid INT, rating INT, review_text TEXT, time_submitted timestamp);
+\COPY temp_sellerfeedback FROM 'SellerFeedback.csv' WITH DELIMITER ',' NULL '' CSV;
+
+-- Insert most recent review per (uid, sid) combination to satisfy PK
+INSERT INTO SellerFeedback (uid, sid, rating, review_text, time_submitted)
+SELECT DISTINCT ON (uid, sid) uid, sid, rating, review_text, time_submitted
+FROM temp_sellerfeedback
+ORDER BY uid, sid, time_submitted DESC;
+
+DROP TABLE temp_sellerfeedback;
+
 \COPY Inventory FROM 'Inventory.csv' WITH DELIMITER ',' NULL '' CSV;
 SELECT pg_catalog.setval('public.inventory_id_seq',
                          (SELECT COALESCE(MAX(id)+1, 1) FROM Inventory),
