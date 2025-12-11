@@ -195,8 +195,13 @@ def product_page(product_id):
             "is_more_inventory": is_more_inventory
         })
 
+    # Get sort parameter for reviews
+    review_sort = request.args.get("review_sort", default="date", type=str)
+    if review_sort not in ['date', 'rating', 'rating_asc', 'date_asc']:
+        review_sort = 'date'
+    
     # Paginate product reviews (10 per page)
-    all_feedback = ProductFeedback.get_all_by_pid(product_id) # get all feedback for the product
+    all_feedback = ProductFeedback.get_all_by_pid(product_id, sort_by=review_sort) # get all feedback for the product
 
     feedback_page = request.args.get("feedback_page", default = 1, type=int)
     feedback_start_idx = (feedback_page - 1) * 10
@@ -206,6 +211,16 @@ def product_page(product_id):
     is_more_feedback = feedback_end_idx < len(all_feedback)
 
     if request.args.get("ajax") == "feedback":
+        # Re-fetch with sort parameter for AJAX requests
+        ajax_review_sort = request.args.get("review_sort", default="date", type=str)
+        if ajax_review_sort not in ['date', 'rating', 'rating_asc', 'date_asc']:
+            ajax_review_sort = 'date'
+        all_feedback_ajax = ProductFeedback.get_all_by_pid(product_id, sort_by=ajax_review_sort)
+        feedback_start_idx_ajax = (feedback_page - 1) * 10
+        feedback_end_idx_ajax = feedback_start_idx_ajax + 10
+        concat_feedback_ajax = all_feedback_ajax[feedback_start_idx_ajax:feedback_end_idx_ajax]
+        is_more_feedback_ajax = feedback_end_idx_ajax < len(all_feedback_ajax)
+        
         return jsonify({
             "feedback_rows": [
                 {
@@ -219,9 +234,9 @@ def product_page(product_id):
                     "firstname": row[7],
                     "lastname": row[8]
                 }
-                for row in concat_feedback
+                for row in concat_feedback_ajax
             ],
-            "is_more_feedback": is_more_feedback
+            "is_more_feedback": is_more_feedback_ajax
         })
 
     # If logged in, show user's previous review (if exists)
@@ -229,6 +244,12 @@ def product_page(product_id):
     if current_user.is_authenticated:
         user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, product_id)
 
+    # Calculate product rating summary
+    product_rating_summary = {
+        'review_count': product.review_count or 0,
+        'avg_rating': (product.review_score / product.review_count) if (product.review_count and product.review_count > 0) else 0.0
+    }
+    
     # Render product detail page with seller, inventory, and review data
     if product:
       return render_template('product/product_page.html',
@@ -240,7 +261,9 @@ def product_page(product_id):
                              inventory_page=inventory_page,
                              seller_name=seller_name,
                              is_more_feedback=is_more_feedback,
-                             feedback_page=feedback_page
+                             feedback_page=feedback_page,
+                             review_sort=review_sort,
+                             rating_summary=product_rating_summary
                              )
 
 @bp.route('/products/create', methods=['GET', 'POST'])

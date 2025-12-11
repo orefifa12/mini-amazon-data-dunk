@@ -45,19 +45,32 @@ class ProductFeedback:
         return rows
 
     @staticmethod
-    def get_all_by_pid(pid):
+    def get_all_by_pid(pid, sort_by='date'):
         """
-        Get all feedback for a product.
+        Get all feedback for a product with sorting support.
+        
+        Args:
+            pid: Product ID
+            sort_by: 'date' (default, newest first), 'rating' (highest first), 
+                     'rating_asc' (lowest first), or 'date_asc' (oldest first)
         """
+        order_clause = "ORDER BY f.time_submitted DESC"
+        if sort_by == 'rating':
+            order_clause = "ORDER BY f.rating DESC, f.time_submitted DESC"
+        elif sort_by == 'rating_asc':
+            order_clause = "ORDER BY f.rating ASC, f.time_submitted DESC"
+        elif sort_by == 'date_asc':
+            order_clause = "ORDER BY f.time_submitted ASC"
+        
         rows = app.db.execute(
-            """
+            f"""
             SELECT f.id, f.uid, f.pid, f.rating, f.review_text, f.time_submitted,
             p.name as product_name, u.firstname as firstname, u.lastname as lastname
             FROM ProductFeedback f
             JOIN Products p ON f.pid = p.id
             JOIN Users u ON f.uid = u.id
             WHERE f.pid = :pid
-            ORDER BY f.time_submitted DESC
+            {order_clause}
             """,
             pid=pid
         )

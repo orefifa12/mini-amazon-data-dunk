@@ -35,6 +35,9 @@ def create_app():
     from .product_feedback import bp as product_feedback_bp
     app.register_blueprint(product_feedback_bp)
 
+    from .seller_feedback import bp as seller_feedback_bp
+    app.register_blueprint(seller_feedback_bp)
+
     # global var of categories for base's category search.
     @app.context_processor
     def inject_categories():
