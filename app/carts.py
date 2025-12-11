@@ -106,15 +106,6 @@ def apply_coupon():
             flash('This coupon is not valid or has expired.', 'danger')
         return redirect(url_for('carts.get_cart'))
     
-    # Check if cart meets minimum purchase requirement
-    cart = Carts.get_user_cart(current_user.id)
-    if cart:
-        cart_total = sum(float(item['price']) * item['quantity'] for item in cart)
-        if cart_total < coupon.min_purchase:
-            session.pop('applied_coupon_code', None)
-            flash(f'This coupon requires a minimum purchase of ${coupon.min_purchase:.2f}.', 'warning')
-            return redirect(url_for('carts.get_cart'))
-    
     # Apply coupon
     session['applied_coupon_code'] = coupon_code
     flash(f'Coupon "{coupon_code}" applied successfully!', 'success')
