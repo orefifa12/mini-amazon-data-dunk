@@ -270,9 +270,9 @@ def product_page(product_id, search='', search_cid='All'):
                              seller_name=seller_name,
                              is_more_feedback=is_more_feedback,
                              feedback_page=feedback_page,
+                             has_purchased=has_purchased,
                              review_sort=review_sort,
                              rating_summary=product_rating_summary,
-                             has_purchased=has_purchased,
                              search=search,
                              search_cid=search_cid
                              )
