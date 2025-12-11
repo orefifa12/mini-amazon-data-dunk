@@ -4,8 +4,8 @@ from faker import Faker
 from datetime import datetime, timedelta, UTC
 import random
 
-num_users = 20000
-num_products = 15000
+num_users = 10000
+num_products = 10000
 num_purchases = 300000
 num_categories = 15
 num_feedback = 275000
@@ -15,8 +15,13 @@ max_tag_length = 30
 Faker.seed(0)
 fake = Faker()
 
-def get_csv_writer(f):
-    return csv.writer(f, dialect='unix')
+def get_csv_writer(f, quote_minimal=False):
+    """Return a CSV writer using the unix dialect. If quote_minimal is True,
+    force csv.QUOTE_MINIMAL just like the Purchases generator."""
+    writer_kwargs = {'dialect': 'unix'}
+    if quote_minimal:
+        writer_kwargs['quoting'] = csv.QUOTE_MINIMAL
+    return csv.writer(f, **writer_kwargs)
 
 #Handling getting sellers for product generation
 def get_seller_ids():
@@ -301,7 +306,7 @@ def gen_carts():
 def gen_purchases():
     print('Purchases...', end=' ', flush=True)
     with open('Purchases.csv', 'w') as p:
-        writer = csv.writer(p, quoting=csv.QUOTE_MINIMAL)
+        writer = get_csv_writer(p, quote_minimal=True)
         curr_id = 0
 
         for uid in range(num_users):
@@ -412,7 +417,7 @@ def gen_coupons():
     """Generate random coupon codes for testing."""
     num_coupons = 20  # Number of coupons to generate
     with open('Coupons.csv', 'w') as f:
-        writer = get_csv_writer(f)
+        writer = get_csv_writer(f, quote_minimal=True)
         print('Coupons...', end=' ', flush=True)
         
         # Get available product and category IDs for scoped coupons
@@ -549,8 +554,8 @@ def gen_orders():
     # SETUP OUTPUT FILES
     # ---------------------------
     with open('Orders.csv', 'w') as orders_file, open('OrderItems.csv', 'w') as items_file:
-        orders_writer = get_csv_writer(orders_file)
-        items_writer = get_csv_writer(items_file)
+        orders_writer = get_csv_writer(orders_file, quote_minimal=True)
+        items_writer = get_csv_writer(items_file, quote_minimal=True)
 
         print("Orders...", end=" ", flush=True)
 
