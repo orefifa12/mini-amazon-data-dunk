@@ -35,18 +35,19 @@ def seller_inventory():
     rows = Inventory.list_with_quantity(sid)
     products = [
         {
-            'id': r[0], 
-            'name': r[1], 
-            'base_price': r[2], 
+            'id': r[0],
+            'name': r[1],
+            'base_price': r[2],
             'quantity': r[3],
-            'seller_price': r[4]  # seller-specific price
+            'seller_price': r[4],  # seller-specific price
+            'available': (r[3] or 0) > 0,
         } for r in rows
     ]
     
     # Get products that can be added (not already in inventory)
     existing_pids = set([p['id'] for p in products])
-    all_products = Product.get_all()
-    addable = [p for p in all_products if p.id not in existing_pids]
+    all_products = Product.get_all_available_basic()
+    addable = [p for p in all_products if p['id'] not in existing_pids]
     
     return render_template('seller_inventory.html', 
                          products=products, 

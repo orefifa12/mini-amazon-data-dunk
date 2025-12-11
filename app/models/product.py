@@ -71,31 +71,44 @@ class Product:
     @staticmethod
     def _add_images_and_rows(rows):
         """Attach ordered image links and tags for each product row.
-           Used after any base SELECT to fully hydrate the Product object.
+           Uses batched lookups to avoid N+1 queries.
         """
         result = []
+        pids = [r[0] for r in rows]
+        image_map = {}
+        tag_map = {}
+
+        if pids:
+            image_rows = app.db.execute(
+                """
+                SELECT pid, image_link
+                FROM ProductImages
+                WHERE pid = ANY(:pids)
+                ORDER BY pid, order_index
+                """,
+                pids=pids,
+            )
+            for pid, link in image_rows:
+                if link is None:
+                    continue
+                image_map.setdefault(pid, []).append(link)
+
+            tag_rows = app.db.execute(
+                """
+                SELECT pid, tag_name
+                FROM ProductTags
+                WHERE pid = ANY(:pids)
+                """,
+                pids=pids,
+            )
+            for pid, tag in tag_rows:
+                if tag is None:
+                    continue
+                tag_map.setdefault(pid, []).append(tag)
+
         for row in rows:
             pid = row[0]
-            # Fetch ordered image links for this product
-            image_links = app.db.execute(
-                """
-                SELECT image_link
-                FROM ProductImages
-                WHERE pid = :pid
-                ORDER BY order_index
-                """,
-                pid=pid,
-            )
-            image_links = [r[0] for r in image_links]
-            # Fetch all associated tag strings for this product
-            tags_list = app.db.execute(
-                """
-                SELECT tag_name FROM ProductTags WHERE pid = :pid
-                """,
-                pid=pid,
-            )
-            tags_list = [r[0] for r in tags_list]
-            result.append(Product(*row, image_links, tags_list))
+            result.append(Product(*row, image_map.get(pid, []), tag_map.get(pid, [])))
         return result
 
     @staticmethod
@@ -169,6 +182,35 @@ class Product:
             Product._base_select() + " WHERE Inventory.quantity > 0 ORDER BY Products.name"
         )
         return Product._add_images_and_rows(rows)
+
+    @staticmethod
+    def get_all_available_basic():
+        """
+        Lightweight fetch of available products (no images/tags hydration).
+        Used for seller inventory add-dropdown to avoid extra queries.
+        """
+        rows = app.db.execute(
+            """
+            SELECT
+                p.id,
+                p.name,
+                i.price,
+                COALESCE(i.quantity, 0) AS quantity
+            FROM Products p
+            LEFT JOIN Inventory i
+                ON i.pid = p.id AND i.sid = p.main_sid
+            ORDER BY p.name
+            """
+        )
+        return [
+            {
+                "id": r[0],
+                "name": r[1],
+                "price": r[2],
+                "available": (r[3] or 0) > 0,
+            }
+            for r in rows
+        ]
 
     @staticmethod
     def search(search, search_cid='All', sortby='alphabetical', page=1, filters={}):
