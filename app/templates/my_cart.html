@@ -64,17 +64,6 @@
                         {% set ns.subtotal = ns.subtotal + (item.price * item.quantity) %}
                     {% endif %}
                 {% endfor %}
-                <tr>
-                    <td colspan="3" style="text-align: right; font-weight: bold;">Subtotal:</td>
-                    <td style="font-weight: bold;">
-                        {% set original_total = ns.subtotal + (discount_amount if discount_amount else 0) %}
-                        {% if discount_amount and discount_amount > 0 %}
-                            <span style="text-decoration: line-through; color: #999;">${{ "%.2f"|format(original_total) }}</span>
-                            <br>
-                        {% endif %}
-                        ${{ "%.2f"|format(ns.subtotal) }}
-                    </td>
-                </tr>
                 {% if coupon_info %}
                 <tr>
                     <td colspan="3" style="text-align: right;">
@@ -87,8 +76,13 @@
                 </tr>
                 {% endif %}
                 <tr>
-                    <td colspan="3" style="text-align: right; font-weight: bold; font-size: 1.1em;">Total:</td>
-                    <td style="font-weight: bold; font-size: 1.1em;">
+                    <td colspan="3" style="text-align: right; font-weight: bold;">Subtotal:</td>
+                    <td style="font-weight: bold;">
+                        {% set original_total = ns.subtotal + (discount_amount if discount_amount else 0) %}
+                        {% if discount_amount and discount_amount > 0 %}
+                            <span style="text-decoration: line-through; color: #999;">${{ "%.2f"|format(original_total) }}</span>
+                            <br>
+                        {% endif %}
                         ${{ "%.2f"|format(ns.subtotal) }}
                     </td>
                 </tr>
@@ -105,9 +99,18 @@
                            value="{{ coupon_info.code if coupon_info else '' }}" 
                            placeholder="Enter coupon code"
                            style="flex: 1; max-width: 200px; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
-                    <button type="submit" class="btn btn-secondary" style="padding: 8px 20px;">
-                        {% if coupon_info %}Remove{% else %}Apply{% endif %}
-                    </button>
+                    {% if coupon_info %}
+                        <button type="button"
+                                class="btn btn-secondary"
+                                style="padding: 8px 20px;"
+                                onclick="document.getElementById('coupon_code').value=''; this.form.submit();">
+                            Remove
+                        </button>
+                    {% else %}
+                        <button type="submit" class="btn btn-secondary" style="padding: 8px 20px;">
+                            Apply
+                        </button>
+                    {% endif %}
                 </form>
             </div>
             

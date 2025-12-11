@@ -49,7 +49,14 @@
         </div>
         <div class="col-md-4 text-right">
           <strong>Total Items:</strong> {{ s.item_count }}<br>
-          <strong>Order Total:</strong> ${{ '%.2f'|format(s.total_amount or 0) }}
+          <strong>Subtotal:</strong> ${{ '%.2f'|format(s.total_amount or 0) }}<br>
+          {% if s.discount_amount and s.discount_amount > 0 %}
+            <strong>Discount{% if s.coupon_code %} ({{ s.coupon_code }}){% endif %}:</strong>
+            -${{ '%.2f'|format(s.discount_amount) }}<br>
+            <strong>Net Total:</strong> ${{ '%.2f'|format(s.net_total or 0) }}
+          {% else %}
+            <strong>Net Total:</strong> ${{ '%.2f'|format(s.total_amount or 0) }}
+          {% endif %}
         </div>
       </div>
     </div>

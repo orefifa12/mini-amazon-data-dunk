@@ -95,6 +95,22 @@ def apply_coupon():
             flash(f'Invalid coupon code: {coupon_code}. Please check the code and try again.', 'danger')
         return redirect(url_for('carts.get_cart'))
     
+    # Prevent reusing the same coupon after it has been used on an order by this user
+    prior_use = current_app.db.execute(
+        """
+        SELECT 1
+        FROM Orders
+        WHERE buyer_id = :uid AND UPPER(coupon_code) = :code
+        LIMIT 1
+        """,
+        uid=current_user.id,
+        code=coupon_code
+    )
+    if prior_use:
+        session.pop('applied_coupon_code', None)
+        flash('You have already used this coupon on a previous order.', 'warning')
+        return redirect(url_for('carts.get_cart'))
+
     if not coupon.is_valid():
         session.pop('applied_coupon_code', None)
         # Provide more specific error message
