@@ -134,7 +134,7 @@ class Product:
             where_params['reviews'] = float(filters['reviews'])
         # Minimum total number of reviews
         if 'review_count' in filters and filters['review_count']:
-            where_clause_additions += " AND review_count > :review_count"
+            where_clause_additions += " AND review_count >= :review_count"
             where_params['review_count'] = int(filters['review_count'])
         # Tag-based filtering (products having any of the selected tags)
         if 'tags' in filters and filters['tags']:
