@@ -2,6 +2,7 @@ from flask import render_template, request, flash, redirect, url_for
 from flask_login import login_required, current_user
 from .models.product_feedback import ProductFeedback
 from .models.user import User
+from .models.purchase import Purchase
 
 from flask import Blueprint
 bp = Blueprint('product_feedback', __name__)
@@ -56,10 +57,23 @@ def submit_feedback(pid):
         flash('Product not found!', 'error')
         return redirect(url_for('index.index'))
     
+    # Check if user has purchased this product
+    has_purchased = Purchase.has_purchased_product(current_user.id, pid)
+    
     # Get existing feedback if any
     user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, pid)
     
+    # User can review if they've purchased OR if they have existing feedback (edge case: purchase records deleted)
+    # Priority: If purchased, always allow review (even after deletion)
+    can_review = has_purchased or (user_feedback and len(user_feedback) > 0)
+    
     if request.method == 'POST':
+        # For new submissions (no existing feedback), require purchase
+        # For updates (existing feedback), allow even if purchase check fails (edge case handling)
+        is_new_submission = not (user_feedback and len(user_feedback) > 0)
+        if is_new_submission and not has_purchased:
+            flash('You must purchase this product before you can submit a review.', 'error')
+            return redirect(url_for('product.product_page', product_id=pid))
         rating = request.form.get('rating')
         review_text = request.form.get('review_text', '')
         
@@ -67,7 +81,9 @@ def submit_feedback(pid):
             flash('Please select a rating.', 'error')
             return render_template('product_feedback_form.html',
                                  product=product,
-                                 user_feedback=user_feedback)
+                                 user_feedback=user_feedback,
+                                 has_purchased=has_purchased,
+                                 can_review=can_review)
         
         try:
             rating = int(rating)
@@ -75,27 +91,38 @@ def submit_feedback(pid):
                 flash('Rating must be between 1 and 5.', 'error')
                 return render_template('product_feedback_form.html',
                                      product=product,
-                                     user_feedback=user_feedback)
+                                     user_feedback=user_feedback,
+                                     has_purchased=has_purchased,
+                                     can_review=can_review)
         except ValueError:
             flash('Invalid rating format.', 'error')
             return render_template('product_feedback_form.html',
                                  product=product,
-                                 user_feedback=user_feedback)
+                                 user_feedback=user_feedback,
+                                 has_purchased=has_purchased,
+                                 can_review=can_review)
         
         # Add or update feedback - note the correct parameter order: uid, pid, rating, review_text
+        is_update = user_feedback and len(user_feedback) > 0
         ProductFeedback.add_or_update_feedback(current_user.id, pid, rating, review_text)
-        flash('Review submitted successfully!', 'success')
+        if is_update:
+            flash('Review updated successfully!', 'success')
+        else:
+            flash('Review submitted successfully!', 'success')
         return redirect(url_for('product.product_page', product_id=pid))
     
     # GET request - show the form
     return render_template('product_feedback_form.html',
                          product=product,
-                         user_feedback=user_feedback)
+                         user_feedback=user_feedback,
+                         has_purchased=has_purchased,
+                         can_review=can_review)
 
 @login_required
 @bp.route('/product/<int:pid>/feedback/delete', methods=['POST'])
 def delete_feedback(pid):
     ProductFeedback.delete_feedback(current_user.id, pid)
+    flash('Review deleted successfully!', 'success')
     return redirect(url_for('product.product_page', product_id=pid))
 
 @login_required
