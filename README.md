@@ -1,139 +1,88 @@
-# Skeleton Code for CompSci 316/516 Standard Course Project.
+Mini Amazon – Data Dunk
+=======================
 
-Originally created by [Rickard
-Stureborg](http://www.rickard.stureborg.com) and [Yihao
-Hu](https://www.linkedin.com/in/yihaoh/) for Fall 2021.  Amended by
-various teaching staff in subsequent years.
+Team
+----
+- David Boham  
+- Ethan Liao  
+- Mati Gandarias  
+- Cyril Rikh
 
-We assume you are in your course container shell.  If you have a
-different setup, your mileage with the following instructions may
-vary.
+Milestone 4 Video: youtube.com/watch?v=_6MOLFfOIv0&feature=youtu.be  
+Final Submission Video: TBD  
+Grading: Individual Scoring
 
-## Installing the Current Skeleton
+Feature Guide – Where Everything Lives
+--------------------------------------
 
-1. One (and only one) team member should fork this repo by clicking
-   the small 'Fork' button at the very top right on GitLab.  It's
-   important that you fork first, because if you clone this repo
-   directly you won't be able to push changes (save your progress)
-   back to this repo (which is owned by the teaching staff).  Name
-   your forked repo as you prefer.
+Users Guru
+--------------------------------------
 
-   In your newly forked repo, find the blue "Clone" button.  Copy the
-   "Clone with SSH" text.  Add your teammates as members of your
-   project as "Maintainers."  Share the copied text with your
-   teammates so they have access to this repo too.
+Products Guru - John Park
+--------------------------------------
+`app/product.py` - This is the blueprint that owns all product routes. all product components that call to the backend utilize these routes. 
 
-   The remaining steps should be carried out by all team members.
+* `_seller_required()`: An internal helper method that checks if the user is both logged in and a seller.
+* `get_highest_cost_k()`: Finds the k most expensive products in the db (deprecated)
+* `search()`: Returns the results of searches based on the category, sorting, filters, and seach value.
+* `product_page()`: Brings user the product page of a specified product.
+* `create_product()`: when the method is `GET`, it renders the create product page. If the method is `POST`, it takes all inputted data on the create product page and *creates* a new product with the data.
+* `edit_product()`: Like create_product(), two methods can be used. The `GET` fetches the page and renders it. The `POST` taks all inputted data and *updates*
+* `search_tags()`: Returns a JSONified array of tags used for autocompleting (max # of tags determined by model)
 
-2. In your container shell, issue the command `git clone
-   THE_TEXT_YOU_JUST_COPIED` (make sure to replace
-   `THE_TEXT_YOU_JUST_COPIED` with the "Clone with SSH" text).
-   
-3. In your container shell, change into the repository directory and
-   then run `./install.sh`.  This will install a bunch of things, set
-   up an important file called `.flashenv`, and creates a simple
-   PostgreSQL database named `amazon`.
+`app/models/product.py` - Handles all product-related database operations.
 
-## Running/Stopping the Website
+* `_base_select()`: Internal helper method that holds a block of SQL code that is repeatedly used and fetches the generic product attributes needed (refactored to increase readability)
+* `_add_images_and_rows()`: Internal helper method that hydrates images and tags for products.
+* `_create_filter_componets()`: Internal helper method that goes through the inputted filters to create the where clauses and params needed for SQL. 
+* `get()`: Fetches general product data by `id`.
+* `get_all()`: Fetches all general product data.
+* `get_all_available()`: Fetches all products whose main inventory has quantity > 0.
+* `get_all_available_basic()`: Reduces fetching cost/duration by not hydrating
+* `search_available_basic()`: Reduces searching cost/duration by not hydrating
+* `search()`: Performs full product search with sorting, filtering, pagination, and hydration.
+* `get_highest_k()`: Returns the top-k most expensive products (deprecated).
+* `get_total_product_count()`: Fetches the count of products matching a search query + filters (supports pagination).
+* `create()`: Validates and creates a new product, saves images, stores tags, and inserts the main seller’s inventory entry.
+* `update()`: Validates and updates product fields, replaces or deletes images, updates tags, and refreshes inventory pricing.
+* `list_categories()`: Returns all categories from the database (id & name).
+* `get_one_products_feedback()`: Fetches all feedback entries for a given product.
+* `get_tags_by_search()`: Autocomplete helper that returns matching tags when typing in the search bar.
 
-To run your website, in your container shell, go into the repository
-directory and issue the following commands:
-```
-poetry shell
-flask run
-```
+Images: 
 
-The first command ensures that you are in the correct Python virtual
-environment managed by a tool called `poetry` (you can tell that your
-command-line prompt looks differently --- it would start with the name
-of the environment).  The second command runs the Flask/web server.
-Do NOT run Flask outside the `poetry` environment; you will get
-errors.
+* `app/static/product-images/` - Location of image storing for all products.
+* `app/static/sad_basketball` - Static image used for "no results" pages.
 
-You can now use your laptop's browser to explore the website.
-Depending on your setup, the URL will be different:
+Templates:
 
-* If you use containers on your own laptop, point your browser to
-  http://localhost:8080/
+* `app/templates/product/create_product.html` - Contains the HTML used to create a product.
+* `app/templates/product/edit_product.html` - Contains the HTML used to edit a product.
+* `app/templates/product/no_product_page.html` - Contains the HTML for when there are no products in search results.
+* `app/templates/product/product_search.html` - Contains the HTML for displaying the results of a search and filter.
+* `app/templates/product/product_page.html` - Contains the HTML for displaying the content and information of a selected product.
+* `app/templates/base.html` - Contains the product search component (search and category picker) as well as a dropdown to access inventory (where seller can create/edit a product).
 
-* If you use the Duke OIT container, visit
-  https://cmgr.oit.duke.edu/containers and open the CONTAINER CONTROLS
-  info pane for your CS316/516 container.  There will be a line specifying
-  a user-specific URL for accessing a Flask app.  Point your browser
-  to that URL.
+CSS:
 
-  - If you are using VSCode to access your Duke OIT container and
-    run/debug your project from there (by following these
-    instructions), then VSCode will do some (SSH port forwarding)
-    magic to make your Flask app also accessible at
-    http://localhost:8080/
+* `app/static/css/product_search.css` - Contains CSS data that is used for classes in `product_search.html`.
+* `app/static/css/product_page.css` - Contains CSS data that is used for classes in `product_page.html`.
 
-To stop your app, type <kbd>CTRL</kbd>-<kbd>C</kbd> in the container
-shell; that will take you back to the command-line prompt, still
-inside the `poetry` environment. If you are all done with this app for
-now, you can type `exit` to get out of the `poetry` environment and
-get back to the normal container shell.
+Database:
+* `db/data/Categories.csv`: Stores the data for predefined categories.
+* `db/data/ProductImages.csv`: Stores the data for the initial relation of products and their images.
+* `db/data/Products.csv`: Stores the data of initial products.
+* `db/data/ProductTags.csv`: Stores data of initial relation of products and their tags.
+* `db/generated/gen.py`: Stores the script for randomly generating the initial data sets above.
+* `db/create.sql`: Stores the table that are ceration upon setup for data above.
+* `db/load.sql`: Loads the csv data into the tables.
+* `db/triggers.sql`: Allows for auto triggering of updating review data (`review_count` and `review_score`) when a review is added/updated/deleted.
 
-## Working with the Database
+Carts Guru
+--------------------------------------
 
-Your Flask server interacts with a PostgreSQL database called `amazon`
-behind the scene.  As part of the installation procedure above, this
-database has been created automatically for you.  You can access the
-database directly by running the command `psql amazon` in your VM.
+Sellers Guru
+--------------------------------------
 
-For debugging, you can access the database while the Flask server is
-running.  We recommend you open a second container shell to run `psql
-amazon`.  After you perform some action on the website, you run a
-query inside `psql` to see the action has the intended effect on the
-database.
-
-The `db/` subdirectory of this repository contains files useful for
-(re-)initializing the database if needed.  To (re-)initialize the
-database, first make sure that you are NOT running your Flask server
-or any `psql` sessions; then, from your repository directory, run
-`db/setup.sh`.
-
-* You will see lots of text flying by --- make sure you go through
-  them carefully and verify there was no errors.  Any error in
-  (re-)initializing the database will cause your Flask server to fail,
-  so make sure you fix them.
-
-* If you get `ERROR: database "amazon" is being accessed by other
-  users`, that means you likely have Flask or another `psql` still
-  running; terminate them and re-run `db/setup.sh`.  If you cannot
-  seem to find where you are running them, a sure way to get rid of
-  them is to stop/start your container.
-
-To change the database schema, modify `db/create.sql` and
-`db/load.sql` as needed.  Make sure you run `db/setup.sh` to reflect
-the changes.
-
-Under `db/data/`, you will find CSV files that `db/load.sql` uses to
-initialize the database contents when you run `db/setup.sh`.  Under
-`db/generated/`, you will find alternate CSV files that will be used
-to initialize a bigger database instance when you run `db/setup.sh
-generated`; these files are automatically generated by running a
-script (which you can re-run by going inside `db/data/generated/` and
-running `python gen.py`.
-
-* Note that PostgreSQL does NOT store data inside these CSV files; it
-  store data on disk files using an efficient, binary format.  In
-  other words, if you change your database contents through your
-  website or through `psql`, you will NOT see these changes reflected
-  in these CSV files (but you can see them through `psql amazon`).
-
-* For safety, a database should never store password in plain text;
-  instead it stores one-way hash of the password.  This rule applies
-  to the password value in the CSV files too.  To see what hashed
-  password value you should put in a CSV file, see `db/data/gen.py`
-  for example of how to compute the hashed value.
-
-## Note on Hiding Credentials
-
-Use the file `.flaskenv` for passwords/secret keys --- we are talking
-about passwords used to access your database server, for example (not
-user passwords for your website in CSV files for loading sample
-database).  This file is NOT tracked by `git` and it was automatically
-generated when you first ran `./install.sh`.  Don't check it into
-`git` because your credentials would be exposed to everybody on GitLab
-if you are not careful.
+Social Guru
+--------------------------------------

@@ -54,7 +54,7 @@ def get_highest_cost_k():
     # Return highest cost products as JSON for API consumers
     return jsonify(highestCostProducts)
 
-# Gets searches based on search value, category, and sorting
+# Gets searches based on search value, category, sorting, and filters
 @bp.route('/search/', methods=['GET'])
 def search():
     # Extract raw search term

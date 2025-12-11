@@ -146,7 +146,7 @@ class Carts:
         return True
 
     @staticmethod
-    def create_order(uid):
+    def create_order(uid, coupon_code=None):
         cart = Carts.get_user_cart(uid)
         if not cart:
             return None, 'Your cart is empty.'
@@ -157,6 +157,17 @@ class Carts:
             return None, 'User not found.'
         
         buyer_balance = float(buyer.balance) if buyer.balance else 0.0
+
+        # Step 0: Apply coupon if provided
+        discount_amount = 0.0
+        applied_coupon_code = None
+        if coupon_code:
+            from .coupon import Coupon
+            discounted_items, discount_amount, coupon_info = Coupon.apply_to_cart(cart, coupon_code)
+            if discount_amount > 0 and coupon_info:
+                applied_coupon_code = coupon_code.upper().strip()
+                # Use discounted items for calculations
+                cart = discounted_items
 
         # Step 1: Validate inventory quantities (re-check current state)
         total_cost = 0.0
@@ -180,16 +191,20 @@ class Carts:
             if item['quantity'] > available_qty:
                 return None, f"Insufficient inventory for '{item['name']}'. Only {available_qty} available."
             
-            # Calculate item total
-            item_total = float(current_price) * item['quantity']
+            # Calculate item total (use discounted price if available)
+            if 'discounted_price' in item:
+                item_total = float(item['discounted_price'])
+            else:
+                item_total = float(current_price) * item['quantity']
             total_cost += item_total
             
-            # Track seller totals
+            # Track seller totals (before discount, sellers get full price)
+            seller_item_total = float(current_price) * item['quantity']
             if seller_id not in seller_totals:
                 seller_totals[seller_id] = 0.0
-            seller_totals[seller_id] += item_total
+            seller_totals[seller_id] += seller_item_total
 
-        # Step 2: Validate buyer balance
+        # Step 2: Validate buyer balance (after discount)
         if buyer_balance < total_cost:
             return None, f'Insufficient balance. You have ${buyer_balance:.2f}, but need ${total_cost:.2f}.'
 
@@ -200,14 +215,14 @@ class Carts:
         ship_name = f"{buyer.firstname} {buyer.lastname}"
         ship_addr1 = user_address if user_address else ''
         ship_city = ''
-        ship_state = 'NC'
+        ship_state = ''
         ship_postal = ''
-        ship_country = 'US'
+        ship_country = ''
 
         order_rows = app.db.execute(
             """
-            INSERT INTO Orders (buyer_id, ship_name, ship_addr1, ship_city, ship_state, ship_postal, ship_country, status)
-            VALUES (:buyer_id, :ship_name, :ship_addr1, :ship_city, :ship_state, :ship_postal, :ship_country, 'pending')
+            INSERT INTO Orders (buyer_id, ship_name, ship_addr1, ship_city, ship_state, ship_postal, ship_country, status, coupon_code, discount_amount)
+            VALUES (:buyer_id, :ship_name, :ship_addr1, :ship_city, :ship_state, :ship_postal, :ship_country, 'pending', :coupon_code, :discount_amount)
             RETURNING id
             """,
             buyer_id=uid,
@@ -216,7 +231,9 @@ class Carts:
             ship_city=ship_city,
             ship_state=ship_state,
             ship_postal=ship_postal,
-            ship_country=ship_country
+            ship_country=ship_country,
+            coupon_code=applied_coupon_code,
+            discount_amount=discount_amount
         )
         
         if not order_rows:
@@ -289,6 +306,11 @@ class Carts:
         
         # Step 6: Clear cart
         Carts.clear_cart(uid)
+        
+        # Step 7: Increment coupon usage if applied
+        if applied_coupon_code:
+            from .coupon import Coupon
+            Coupon.increment_usage(applied_coupon_code)
         
         return order_id, None
 

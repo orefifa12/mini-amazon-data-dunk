@@ -205,7 +205,10 @@ def gen_inventory():
                     else:
                         random_quantity = int((random.random() ** 3) * 100000)
 
-                    price = f'{str(fake.random_int(max=1000))}.{fake.random_int(max=99):02}' 
+                    # Ensure price is never 0.00
+                    dollars = fake.random_int(min=1, max=1000)
+                    cents = fake.random_int(min=0, max=99)
+                    price = f"{dollars}.{cents:02}"
                     
                     # id, sid, pid, quantity, price 
                     inv_writer.writerow([curr_id, main_sid, pid, random_quantity, price])
@@ -405,6 +408,323 @@ def gen_seller_feedback(num_feedback, available_seller_ids):
         print(f'{num_feedback} generated')
     return
 
+def gen_coupons():
+    """Generate random coupon codes for testing."""
+    num_coupons = 20  # Number of coupons to generate
+    with open('Coupons.csv', 'w') as f:
+        writer = get_csv_writer(f)
+        print('Coupons...', end=' ', flush=True)
+        
+        # Get available product and category IDs for scoped coupons
+        product_ids = list(range(min(1000, num_products)))  # Use first 1000 products
+        category_ids = list(range(num_categories))
+        
+        scopes = ['cart', 'category', 'product']
+        
+        coupon_codes_used = set()
+        
+        for i in range(num_coupons):
+            # Generate unique coupon code
+            while True:
+                code = fake.lexify(text='??????', letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789').upper()
+                if code not in coupon_codes_used:
+                    coupon_codes_used.add(code)
+                    break
+            
+            # Always percentage discount
+            discount_value = round(random.uniform(5.0, 50.0), 2)
+            
+            # Random scope
+            scope = random.choice(scopes)
+            
+            # Set scope_id based on scope (use None for NULL values, not empty strings)
+            if scope == 'cart':
+                scope_id = None
+            elif scope == 'product':
+                scope_id = random.choice(product_ids)
+            else:  # category
+                scope_id = random.choice(category_ids)
+            
+            # Generate description
+            desc = f'{int(discount_value)}% off'
+            if scope == 'cart':
+                desc += ' your entire order'
+            elif scope == 'product':
+                desc += f' selected product'
+            else:
+                desc += f' category items'
+            
+            # Validity dates (80% chance to have dates)
+            valid_from = None
+            valid_until = None
+            if random.random() < 0.8:
+                days_ago = random.randint(0, 30)
+                days_ahead = random.randint(30, 365)
+                valid_from = (datetime.now(UTC) - timedelta(days=days_ago)).strftime('%Y-%m-%d %H:%M:%S')
+                valid_until = (datetime.now(UTC) + timedelta(days=days_ahead)).strftime('%Y-%m-%d %H:%M:%S')
+            
+            # Usage limit (40% chance to have one)
+            usage_limit = None
+            if random.random() < 0.4:
+                usage_limit = random.randint(10, 1000)
+            
+            # Usage count (start at 0)
+            usage_count = 0
+            
+            # Active status (90% active)
+            is_active = random.random() < 0.9
+            
+            # Created at timestamp
+            created_at = (datetime.now(UTC) - timedelta(days=random.randint(0, 365))).strftime('%Y-%m-%d %H:%M:%S')
+            
+            # Write row (use None for NULL values - CSV writer will output empty fields)
+            writer.writerow([
+                code,
+                desc,
+                discount_value,
+                scope,
+                scope_id,  # None for NULL
+                valid_from,  # None for NULL
+                valid_until,  # None for NULL
+                usage_limit,  # None for NULL
+                usage_count,
+                str(is_active).lower(),
+                created_at
+            ])
+        
+        print(f'{num_coupons} coupons generated.')
+    return
+
+def gen_orders():
+    """Generate Orders and OrderItems for testing.
+    Optimized version — identical behavior, cleaner + faster.
+    """
+
+    # ---------------------------
+    # LOAD USERS
+    # ---------------------------
+    users = {}
+    with open('Users.csv', 'r') as f:
+        reader = csv.reader(f)
+        for row in reader:
+            uid = int(row[0])
+            users[uid] = {
+                'firstname': row[3],
+                'lastname': row[4],
+                'address': row[5] if len(row) > 5 else ''
+            }
+
+    # ---------------------------
+    # LOAD INVENTORY
+    # ---------------------------
+    inventory = []
+    inventory_by_seller = {}
+
+    with open('Inventory.csv', 'r') as f:
+        for row in csv.reader(f):
+            iid, sid, pid, qty, price = int(row[0]), int(row[1]), int(row[2]), int(row[3]), float(row[4])
+            if qty <= 0:
+                continue
+
+            item = {"iid": iid, "sid": sid, "pid": pid, "price": price, "quantity": qty}
+            inventory.append(item)
+            inventory_by_seller.setdefault(sid, []).append(item)
+
+    if not inventory:
+        print("No inventory available for orders.")
+        return
+
+    # ---------------------------
+    # LOAD COUPONS (optional)
+    # ---------------------------
+    try:
+        with open('Coupons.csv', 'r') as f:
+            coupon_codes = [row[0] for row in csv.reader(f) if row]
+    except FileNotFoundError:
+        coupon_codes = []
+
+    order_statuses = ["pending", "partial", "fulfilled", "canceled"]
+
+    # ---------------------------
+    # SETUP OUTPUT FILES
+    # ---------------------------
+    with open('Orders.csv', 'w') as orders_file, open('OrderItems.csv', 'w') as items_file:
+        orders_writer = get_csv_writer(orders_file)
+        items_writer = get_csv_writer(items_file)
+
+        print("Orders...", end=" ", flush=True)
+
+        order_id = 1
+        total_orders = 0
+
+        # ============================================================
+        # SHARED HELPERS
+        # ============================================================
+
+        def pick_status():
+            """Same weighted logic as original."""
+            status = random.choice(order_statuses)
+            r = random.random()
+            if r < 0.4:
+                return "pending"
+            elif r < 0.7:
+                return "fulfilled"
+            return status
+
+        def make_ship_address(user):
+            """Recreate identical shipping behavior."""
+            if user['address'] and len(user['address']) > 10:
+                addr1 = user['address']
+            else:
+                addr1 = fake.street_address()
+
+            return (
+                f"{user['firstname']} {user['lastname']}",
+                addr1,
+                fake.secondary_address() if random.random() < 0.3 else None,
+                fake.city(),
+                fake.state_abbr(),
+                fake.zipcode(),
+                "US"
+            )
+
+        def write_order(buyer_id, created_at, shipping, status):
+            orders_writer.writerow([
+                order_id,
+                buyer_id,
+                created_at,
+                *shipping,
+                status
+            ])
+
+        def write_order_items(selected_items, created_at, status):
+            line_no = 1
+            for inv_item in selected_items:
+                max_qty = min(inv_item["quantity"], 10)
+                quantity = random.randint(1, max_qty)
+
+                # status logic (identical)
+                if status == "fulfilled":
+                    line_status = "fulfilled"
+                    days_after = random.randint(1, 7)
+                    fulfilled_at = (
+                        datetime.now(UTC) - timedelta(days=days_ago - days_after)
+                    ).strftime('%Y-%m-%d %H:%M:%S')
+
+                elif status == "partial":
+                    line_status = random.choice(["pending", "fulfilled"])
+                    if line_status == "fulfilled":
+                        days_after = random.randint(1, 7)
+                        fulfilled_at = (
+                            datetime.now(UTC) - timedelta(days=days_ago - days_after)
+                        ).strftime('%Y-%m-%d %H:%M:%S')
+                    else:
+                        fulfilled_at = None
+
+                elif status == "canceled":
+                    line_status = "canceled"
+                    fulfilled_at = None
+
+                else:
+                    line_status = "pending"
+                    fulfilled_at = None
+
+                items_writer.writerow([
+                    order_id,
+                    line_no,
+                    inv_item["sid"],
+                    inv_item["pid"],
+                    quantity,
+                    inv_item["price"],
+                    line_status,
+                    fulfilled_at
+                ])
+
+                line_no += 1
+
+        # ============================================================
+        # BUYER ORDERS
+        # ============================================================
+        user_ids = list(users.keys())
+
+        for uid in user_ids:
+            user_info = users[uid]
+            buyer_orders = random.randint(1, 10)
+
+            for _ in range(buyer_orders):
+                days_ago = random.randint(0, 730)
+                created_at = (datetime.now(UTC) - timedelta(days=days_ago)).strftime('%Y-%m-%d %H:%M:%S')
+
+                shipping = make_ship_address(user_info)
+                status = pick_status()
+
+                # Optional coupon (ignored for CSV, but preserved)
+                if coupon_codes and random.random() < 0.2:
+                    _ = random.choice(coupon_codes)  # coupon_code
+                    _ = round(random.uniform(1.0, 50.0), 2)  # discount_amount
+
+                # Write order
+                write_order(uid, created_at, shipping, status)
+
+                # Select 1–5 items
+                num_items = random.randint(1, 5)
+                selected_items = random.sample(inventory, min(num_items, len(inventory)))
+
+                # Write line items
+                write_order_items(selected_items, created_at, status)
+
+                order_id += 1
+                total_orders += 1
+
+            if uid % 1000 == 0:
+                print(f"{uid}", end=" ", flush=True)
+
+        # ============================================================
+        # SELLER ORDERS
+        # ============================================================
+        for seller_id, seller_items in inventory_by_seller.items():
+
+            if seller_id not in users:
+                continue
+
+            seller_orders = random.randint(1, 10)
+
+            for _ in range(seller_orders):
+                # pick buyer (not seller)
+                buyer_id = random.choice([uid for uid in user_ids if uid != seller_id])
+                buyer = users[buyer_id]
+
+                days_ago = random.randint(0, 730)
+                created_at = (datetime.now(UTC) - timedelta(days=days_ago)).strftime('%Y-%m-%d %H:%M:%S')
+
+                shipping = make_ship_address(buyer)
+                status = pick_status()
+
+                if coupon_codes and random.random() < 0.2:
+                    _ = random.choice(coupon_codes)
+                    _ = round(random.uniform(1.0, 50.0), 2)
+
+                # Write order
+                write_order(buyer_id, created_at, shipping, status)
+
+                # Ensure at least one item is from seller
+                num_items = random.randint(1, 5)
+                selected_items = [random.choice(seller_items)]
+
+                if num_items > 1:
+                    add_count = num_items - 1
+                    remaining = [i for i in inventory if i["iid"] != selected_items[0]["iid"]]
+                    selected_items.extend(random.sample(remaining, min(add_count, len(remaining))))
+                    random.shuffle(selected_items)
+
+                write_order_items(selected_items, created_at, status)
+
+                order_id += 1
+                total_orders += 1
+
+        print(f"{total_orders} orders generated.")
+
+
 
 # UNMARK WHEN CREATED
 gen_users()
@@ -415,7 +735,9 @@ gen_productTags()
 gen_inventory()
 gen_carts()
 gen_purchases()
+gen_orders()
 available_seller_ids = get_seller_ids()  
 available_pids = list(range(num_products))  # Or read from Products.csv if needed
 gen_product_feedback(num_feedback, available_pids)
 gen_seller_feedback(num_feedback, available_seller_ids)
+gen_coupons()
