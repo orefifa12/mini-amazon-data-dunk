@@ -60,7 +60,14 @@
             <!-- Product Name -->
             <div class="product-title">{{ product_info.name }}</div>
             <!-- Seller Link -->
-            <div>Owned by {{ seller_name }}</div>
+            <div>Owned by
+                {% if product_info.main_sid %}
+                <a href="{{ url_for('seller_feedback.seller_profile', sid=product_info.main_sid) }}">{{ seller_name
+                    }}</a>
+                {% else %}
+                {{ seller_name }}
+                {% endif %}
+            </div>
             <!-- Product Category -->
             <div class="category-container">
                 <div class="category-text">Category:</div>
@@ -194,7 +201,9 @@
                 {% for inventory in secondary_inventory %}
                 <tr>
                     <td>
-                        {{ inventory.firstname }} {{ inventory.lastname }}
+                        <a href="{{ url_for('seller_feedback.seller_profile', sid=inventory.sid) }}">
+                            {{ inventory.firstname }} {{ inventory.lastname }}
+                        </a>
                     </td>
                     <td class="fw-bold">${{ inventory.price }}</td>
                     <td>{{ inventory.quantity }}</td>
