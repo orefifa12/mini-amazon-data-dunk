@@ -77,8 +77,17 @@ def seller_profile(sid):
         flash('Seller not found!', 'error')
         return redirect(url_for('index.index'))
     
-    # Get all reviews for this seller
-    reviews = SellerFeedback.get_all_by_sid(sid)
+    # Get sort parameter for reviews
+    from flask import request
+    review_sort = request.args.get("review_sort", default="date", type=str)
+    if review_sort not in ['date', 'rating', 'rating_asc', 'date_asc']:
+        review_sort = 'date'
+    
+    # Get rating summary
+    rating_summary = SellerFeedback.get_rating_summary(sid)
+    
+    # Get all reviews for this seller with sorting
+    reviews = SellerFeedback.get_all_by_sid(sid, sort_by=review_sort)
     
     # Check if current user can review (has ordered and hasn't reviewed yet)
     can_review = False
@@ -92,5 +101,7 @@ def seller_profile(sid):
                          seller=seller,
                          reviews=reviews,
                          can_review=can_review,
-                         user_feedback=user_feedback)
+                         user_feedback=user_feedback,
+                         rating_summary=rating_summary,
+                         review_sort=review_sort)
 

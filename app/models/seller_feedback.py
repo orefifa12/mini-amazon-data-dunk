@@ -62,16 +62,49 @@ class SellerFeedback:
         return True
 
     @staticmethod
-    def get_all_by_sid(sid):
-        """Get all feedback for a seller."""
+    def get_rating_summary(sid):
+        """Get rating summary (average and count) for a seller."""
         rows = app.db.execute(
             """
+            SELECT 
+                COUNT(*) as review_count,
+                COALESCE(AVG(rating), 0) as avg_rating
+            FROM SellerFeedback
+            WHERE sid = :sid
+            """,
+            sid=sid
+        )
+        if rows and rows[0]:
+            return {
+                'review_count': rows[0][0] or 0,
+                'avg_rating': float(rows[0][1]) if rows[0][1] else 0.0
+            }
+        return {'review_count': 0, 'avg_rating': 0.0}
+
+    @staticmethod
+    def get_all_by_sid(sid, sort_by='date'):
+        """Get all feedback for a seller with sorting support.
+        
+        Args:
+            sid: Seller ID
+            sort_by: 'date' (default, newest first) or 'rating' (highest first)
+        """
+        order_clause = "ORDER BY sf.time_submitted DESC"
+        if sort_by == 'rating':
+            order_clause = "ORDER BY sf.rating DESC, sf.time_submitted DESC"
+        elif sort_by == 'rating_asc':
+            order_clause = "ORDER BY sf.rating ASC, sf.time_submitted DESC"
+        elif sort_by == 'date_asc':
+            order_clause = "ORDER BY sf.time_submitted ASC"
+        
+        rows = app.db.execute(
+            f"""
             SELECT sf.uid, sf.sid, sf.rating, sf.review_text, sf.time_submitted,
                    u.firstname, u.lastname
             FROM SellerFeedback sf
             JOIN Users u ON sf.uid = u.id
             WHERE sf.sid = :sid
-            ORDER BY sf.time_submitted DESC
+            {order_clause}
             """,
             sid=sid
         )
@@ -84,6 +117,32 @@ class SellerFeedback:
                 'time_submitted': r[4],
                 'reviewer_firstname': r[5],
                 'reviewer_lastname': r[6],
+            } for r in rows
+        ]
+
+    @staticmethod
+    def get_all_feedback_with_seller_info(uid):
+        """Get all seller feedback with seller information for a user"""
+        rows = app.db.execute(
+            """
+            SELECT sf.uid, sf.sid, sf.rating, sf.review_text, sf.time_submitted,
+                   u.firstname, u.lastname
+            FROM SellerFeedback sf
+            JOIN Users u ON sf.sid = u.id
+            WHERE sf.uid = :uid
+            ORDER BY sf.time_submitted DESC
+            """,
+            uid=uid
+        )
+        return [
+            {
+                'uid': r[0],
+                'sid': r[1],
+                'rating': r[2],
+                'review_text': r[3],
+                'time_submitted': r[4],
+                'seller_firstname': r[5],
+                'seller_lastname': r[6],
             } for r in rows
         ]
 
