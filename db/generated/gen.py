@@ -6,9 +6,9 @@ import random
 
 num_users = 10000
 num_products = 10000
-num_purchases = 300000
+num_purchases = 200000
 num_categories = 15
-num_feedback = 275000
+num_feedback = 100000
 
 max_tag_length = 30
 
