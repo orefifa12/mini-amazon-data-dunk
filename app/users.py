@@ -112,7 +112,7 @@ def update_info():
             flash('Account updated successfully.')
             return redirect(url_for('users.account'))
 
-    return render_template('account_update_info.html', title='Update Account Info', form=form)
+    return render_template('account_update_info.html', title='Update Account Info', active_tab =  "update_info", form=form)
 
 class DepositForm(FlaskForm):
     amount = DecimalField('Amount', validators = [DataRequired()])

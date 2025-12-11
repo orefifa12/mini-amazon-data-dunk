@@ -142,5 +142,5 @@ def my_feedback():
     # Sort by time_submitted in reverse chronological order
     all_feedback.sort(key=lambda x: x['time_submitted'], reverse=True)
     
-    return render_template('my_feedback.html',
+    return render_template('my_feedback.html', active_tab = "my_feedback",
                          feedback_data=all_feedback)
