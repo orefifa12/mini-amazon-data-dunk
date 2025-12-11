@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2>Your recent purchases</h2>
+
+<div class="btn-group mb-3" role="group">
+  <a class="btn btn-secondary {% if active_tab == 'balance' %}active{% endif %}"
+    href="{{ url_for('users.account_balance') }}">
+    Balance
+  </a>
+  <a class="btn btn-secondary {% if active_tab == 'update_info' %}active{% endif %}"
+    href="{{ url_for('users.update_info') }}">
+    Update Profile Info
+  </a>
+  <a class="btn btn-secondary {% if active_tab == 'reviews' %}active{% endif %}"
+    href="{{ url_for('product_feedback.my_feedback') }}">
+    My Reviews
+  <a class="btn btn-secondary {% if active_tab == 'purchase_history' %}active{% endif %}"
+     href="{{ url_for('users.purchase_history') }}">
+    Purchase History
+  </a>
+</div>
+
+<table class="table table-hover table-bordered container">
+  <thead class="thead-dark">
+    <tr>
+      <th scope="col">Purchase ID</th>
+      <th scope="col">Product Name</th>
+      <th scope="col">Quantity</th>
+      <th scope="col">Time Purchased</th>
+      <th scope="col">Shipping Status</th>
+      <th scope="col">Delivery Date</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for purchase in purchase_history %}
+    <tr>
+      <th scope="row">
+        <a href="{{ url_for('carts.buyer_orders', q=purchase.id) }}">
+          {{ purchase.id }}
+        </a>
+      </th>
+      <th scope="row">{{ purchase.product_name }}</th>
+      <td>{{ purchase.quantity }}</td>
+      <td>{{ purchase.time_purchased.date() }}</td>
+      <td>{{ purchase.shipping_status }}</td>
+      <td>
+        {% if purchase.delivery_date %}
+          {{ purchase.delivery_date.date() }}
+        {% else %}
+          -
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}
+

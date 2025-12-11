@@ -16,6 +16,9 @@
   <a class="btn btn-secondary {% if active_tab == 'reviews' %}active{% endif %}"
     href="{{ url_for('product_feedback.my_feedback') }}">
     My Reviews
+  <a class="btn btn-secondary {% if active_tab == 'purchase_history' %}active{% endif %}"
+     href="{{ url_for('users.purchase_history') }}">
+    Purchase History
   </a>
 </div>
 
