@@ -3,7 +3,6 @@ from flask_login import current_user, login_required
 from .models.product import Product
 from .models.product_feedback import ProductFeedback
 from .models.inventory import Inventory
-from .models.purchase import Purchase
 import math
 from .models.user import User
 from functools import wraps
@@ -225,12 +224,10 @@ def product_page(product_id):
             "is_more_feedback": is_more_feedback
         })
 
-    # If logged in, show user's previous review (if exists) and check purchase status
+    # If logged in, show user's previous review (if exists)
     user_feedback = None
-    has_purchased = False
     if current_user.is_authenticated:
         user_feedback = ProductFeedback.get_by_uid_and_pid(current_user.id, product_id)
-        has_purchased = Purchase.has_purchased_product(current_user.id, product_id)
 
     # Render product detail page with seller, inventory, and review data
     if product:
@@ -243,8 +240,7 @@ def product_page(product_id):
                              inventory_page=inventory_page,
                              seller_name=seller_name,
                              is_more_feedback=is_more_feedback,
-                             feedback_page=feedback_page,
-                             has_purchased=has_purchased
+                             feedback_page=feedback_page
                              )
 
 @bp.route('/products/create', methods=['GET', 'POST'])

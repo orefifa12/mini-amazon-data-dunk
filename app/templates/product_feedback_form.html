@@ -12,14 +12,7 @@
         <div class="col-md-8">
             <p><a href="{{ url_for('product.product_page', product_id=product.id) }}">← Back to product page</a></p>
 
-            {% if not has_purchased and not (user_feedback and user_feedback|length > 0) %}
-            <!-- User hasn't purchased and doesn't have existing feedback -->
-            <div class="alert alert-warning">
-                <h4>Purchase Required</h4>
-                <p>You must purchase this product before you can submit a review.</p>
-                <a href="{{ url_for('product.product_page', product_id=product.id) }}" class="btn btn-primary">Back to Product</a>
-            </div>
-            {% elif user_feedback and user_feedback|length > 0 %}
+            {% if user_feedback and user_feedback|length > 0 %}
             <!-- User has existing feedback - show edit form -->
             {% set existing = user_feedback[0] %}
             <h3>Edit Your Review</h3>

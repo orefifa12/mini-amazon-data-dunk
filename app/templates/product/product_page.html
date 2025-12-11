@@ -249,11 +249,7 @@
                         Review This Product
                     </div>
                     <div style="display: flex; flex-direction: column;">
-                        {% if not has_purchased and user_review is none %}
-                            <div>
-                                You must purchase this product before you can submit a review.
-                            </div>
-                        {% elif user_review is none %}
+                        {% if user_review is none %}
                             We want to hear from you!
                             <a style="margin-top: 1rem;" href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">
                                 Submit a Review
@@ -262,15 +258,11 @@
                             <div>
                                 You have already submitted a review!
                             </div>
-                            <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                                <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-primary">
-                                    Edit Review
-                                </a>
-                                <form method="POST" action="{{ url_for('product_feedback.delete_feedback', pid=product_info.id) }}" 
-                                      style="display: inline;"
-                                      onsubmit="return confirm('Are you sure you want to delete your review?');">
-                                    <button type="submit" class="btn btn-danger">Delete Review</button>
-                                </form>
+                            <div>
+                                Click
+                                <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}">
+                                    here
+                                </a> to edit!
                             </div>
                         {% endif %}
                     </div>
