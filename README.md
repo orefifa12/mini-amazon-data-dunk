@@ -15,8 +15,37 @@ Grading: Individual Scoring
 Feature Guide – Where Everything Lives
 --------------------------------------
 
-Users Guru
+Users Guru - Matias Gandarias
 --------------------------------------
+`app/users.py` - This blueprint owns all user-facing routes: authentication, registration, account management, balance actions, and purchase history.
+login(): Renders the login page (GET) and authenticates users (POST).
+register(): Displays registration form (GET) and creates a new user (POST).
+logout(): Logs the current user out and redirects home.
+account(): Renders the user account overview page.
+update_info(): GET pre-fills user info; POST updates email, name, address, and optionally password.
+account_balance(): Handles deposits and withdrawals via two independent forms; updates balance accordingly.
+purchase_history(): Retrieves the user's order items (via Orders + OrderItems) and renders purchase history.
+purchases(uid): JSON API that returns structured purchase data for the authenticated user.
+become_seller(): Marks the current user as a seller and refreshes their session state.
+
+`app/models/user.py` - Core User model backing authentication, profile data, balances, and basic user search.
+__init__(): Stores id, email, name, address, balance, and seller flag on the User object.
+get_by_auth(): Authenticates a user by email + password hash and returns a User instance on success.
+email_exists(): Checks if an email is already registered in the Users table.
+register(): Inserts a new user with hashed password and returns the created User.
+get(): Loads a User by id; also wired as the Flask-Login user_loader.
+email_already_taken(): Checks if an email is used by someone other than the given user id (for profile updates).
+update_profile(): Updates email, name, address, and optionally password; returns the updated User.
+update_balance(): Atomically adjusts a user’s balance by a given amount and returns the updated User.
+search_by_name(): Finds users by partial, case-insensitive match on first name, last name, or full name.
+
+`app/templates/account.html` - Main “My Account” hub page. Renders the account header and tab-style navigation for Balance, Update Profile Info, My Reviews, and Purchase History, and greets the logged-in user.
+
+`app/templates/account_balance.html` - “My Account – Balance” tab. Shows current balance, displays flash messages, and renders two separate forms for depositing and withdrawing funds (amount + bank/routing info) using depositform and withdrawform from users.account_balance.
+
+`app/templates/account_update_info.html` - “My Account – Update Profile Info” tab. Renders a form (from AccountForm) for editing first name, last name, email, and address, optionally changing the password, shows any flash messages, and provides a button to return to the home page.
+
+`app/templates/purchase_history.html` - “My Account – Purchase History” tab. Shows a table of the user’s past order items (order ID, product name, quantity, time purchased, status, delivery date), with each Purchase ID linking into the detailed buyer orders view (carts.buyer_orders).
 
 Products Guru - John Park
 --------------------------------------
@@ -30,7 +59,6 @@ Products Guru - John Park
 \* search_tags(): Returns a JSONified array of tags used for autocompleting (max # of tags determined by model)
 
 `app/models/product.py` - 
-
 
 | `app/templates/product/product_search.html` / `app/static/css/product_search.css` | Main search results page; renders sort controls, category filter, tags filter, pagination links, and binds to the AJAX endpoints exposed in `product.py`. |
 
