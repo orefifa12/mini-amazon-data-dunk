@@ -88,7 +88,7 @@ Tools for sellers to manage products and orders.
 - Orders (Seller): view and fulfill/cancel line items you’re responsible for, with clearer action buttons and status badges. Pending lines can be fulfilled or canceled; fulfilled/canceled lines are locked.
 - Seller navigation: quick access from the header under “Seller Tools” (Inventory and Orders).
 Notes:
-- You cannot delete an inventory item that’s still in a buyer’s cart; set quantity to 0 or ask the buyer to remove it first.
+- You cannot delete an inventory item that’s still in a buyer’s cart.
 - Newly created products appear in the add-to-inventory search immediately.
 
 Social Guru
