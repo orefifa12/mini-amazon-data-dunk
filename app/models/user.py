@@ -44,29 +44,31 @@ WHERE email = :email
     def register(email, password, firstname, lastname, address):
         try:
             rows = app.db.execute("""
-INSERT INTO Users(email, password, firstname, lastname, address)
-VALUES(:email, :password, :firstname, :lastname, :address)
-RETURNING id
-""",
-                                  email=email,
-                                  password=generate_password_hash(password),
-                                  firstname=firstname, lastname=lastname, address = address)
-            id = rows[0][0]
-            return User.get(id)
+                INSERT INTO Users(email, password, firstname, lastname, address, balance, is_seller)
+                VALUES(:email, :password, :firstname, :lastname, :address, 0.0, FALSE)
+                RETURNING id
+            """,
+            email=email,
+            password=generate_password_hash(password),
+            firstname=firstname,
+            lastname=lastname,
+            address=address)
+            new_id = rows[0][0]
+            return User.get(new_id)
         except Exception as e:
-            print(str(e))
+            print("REGISTER ERROR:", str(e))
             return None
 
     @staticmethod
     @login.user_loader
     def get(id):
+        """Flask-Login user loader: given a user id, return the corresponding User."""
         rows = app.db.execute("""
-SELECT id, email, firstname, lastname, address, balance, is_seller
-FROM Users
-WHERE id = :id
-""",
-                              id=id)
-        return User(*(rows[0])) if rows else None
+            SELECT id, email, firstname, lastname, address, balance, is_seller
+            FROM Users
+            WHERE id = :id
+        """, id=id)
+        return User(*rows[0]) if rows else None
 
     @staticmethod   
     def email_already_taken(email, uid):

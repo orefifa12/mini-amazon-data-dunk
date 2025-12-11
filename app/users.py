@@ -167,6 +167,8 @@ def register():
             return redirect(url_for('users.login'))
     return render_template('register.html', title='Register', form=form)
 
+
+
 @bp.route('/account/purchase_history')
 @login_required
 def purchase_history():
