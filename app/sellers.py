@@ -4,6 +4,8 @@ from flask_login import login_required, current_user
 from functools import wraps
 from .models.inventory import Inventory
 from .models.product import Product
+from sqlalchemy.exc import IntegrityError
+from psycopg2.errors import ForeignKeyViolation
 
 bp = Blueprint('sellers', __name__)
 
@@ -130,6 +132,11 @@ def remove_inventory():
         pid = int(request.form['pid'])
         Inventory.remove(sid, pid)
         flash('Product removed from your inventory.', 'success')
+    except IntegrityError as e:
+        if isinstance(getattr(e, "orig", None), ForeignKeyViolation):
+            flash('Cannot remove this product because it is still in one or more carts. Ask the buyer to remove it or set the quantity to 0 instead.', 'warning')
+        else:
+            flash('Error removing product. Please try again.', 'danger')
     except ValueError as e:
         flash(str(e), 'danger')
     except Exception as e:
