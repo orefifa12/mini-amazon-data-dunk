@@ -1,4 +1,5 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+import math
 from flask_login import login_required, current_user
 from functools import wraps
 from .models.inventory import Inventory
@@ -30,9 +31,18 @@ def seller_inventory():
     Shows quantity and seller-specific prices.
     """
     sid = current_user.id
+    page = max(1, int(request.args.get('page', 1)))
+    page_size = 50
+
+    total_inventory = Inventory.count_for_seller(sid)
+    total_pages = max(1, math.ceil(total_inventory / page_size))
+    if page > total_pages:
+        page = total_pages
+
+    offset = (page - 1) * page_size
     
     # Get current inventory with quantities and prices
-    rows = Inventory.list_with_quantity(sid)
+    rows = Inventory.list_with_quantity(sid, limit=page_size, offset=offset)
     products = [
         {
             'id': r[0],
@@ -44,14 +54,11 @@ def seller_inventory():
         } for r in rows
     ]
     
-    # Get products that can be added (not already in inventory)
-    existing_pids = set([p['id'] for p in products])
-    all_products = Product.get_all_available_basic()
-    addable = [p for p in all_products if p['id'] not in existing_pids]
-    
     return render_template('seller_inventory.html', 
                          products=products, 
-                         addable=addable)
+                         page=page,
+                         total_pages=total_pages,
+                         total_inventory=total_inventory)
 
 
 @bp.route('/seller/inventory/add', methods=['POST'])
@@ -209,3 +216,18 @@ def cancel_line():
         flash(f'Error cancelling item: {str(e)}', 'danger')
     
     return redirect(url_for('sellers.seller_orders'))
+
+
+@bp.route('/seller/products/search')
+@seller_required
+def seller_products_search():
+    """
+    Lightweight product search for the add-to-inventory dropdown.
+    Limits results to reduce payload and excludes items already in inventory.
+    """
+    sid = current_user.id
+    q = request.args.get('q', '').strip()
+    limit = request.args.get('limit', 20)
+    exclude_pids = Inventory.product_ids_for_seller(sid)
+    results = Product.search_available_basic(q, limit=limit, exclude_pids=exclude_pids)
+    return jsonify(results)

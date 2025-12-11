@@ -213,6 +213,52 @@ class Product:
         ]
 
     @staticmethod
+    def search_available_basic(query, limit=20, exclude_pids=None):
+        """
+        Lightweight search for products (id, name, price, available).
+        Used by seller inventory typeahead to avoid loading all products.
+        """
+        try:
+            limit = max(1, min(int(limit), 50))
+        except Exception:
+            limit = 20
+
+        pattern = f"%{query.strip()}%" if query else "%"
+        params = {"pattern": pattern, "limit": limit}
+
+        exclude_clause = ""
+        if exclude_pids:
+            exclude_clause = "AND p.id <> ALL(:exclude_pids)"
+            params["exclude_pids"] = list(exclude_pids)
+
+        rows = app.db.execute(
+            f"""
+            SELECT
+                p.id,
+                p.name,
+                i.price,
+                COALESCE(i.quantity, 0) AS quantity
+            FROM Products p
+            LEFT JOIN Inventory i
+                ON i.pid = p.id AND i.sid = p.main_sid
+            WHERE p.name ILIKE :pattern
+            {exclude_clause}
+            ORDER BY p.name
+            LIMIT :limit
+            """,
+            **params,
+        )
+        return [
+            {
+                "id": r[0],
+                "name": r[1],
+                "price": float(r[2]) if r[2] is not None else None,
+                "available": (r[3] or 0) > 0,
+            }
+            for r in rows
+        ]
+
+    @staticmethod
     def search(search, search_cid='All', sortby='alphabetical', page=1, filters={}):
         """
         Search by product name (case-insensitive).
