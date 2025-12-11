@@ -126,6 +126,33 @@ class ProductFeedback:
             )
         return True
     @staticmethod
+    def get_feedback_with_product_info(uid, limit=5):
+        """Get feedback with product information for a user (with limit)"""
+        rows = app.db.execute('''
+        SELECT f.id, f.uid, f.pid, f.rating, f.review_text, f.time_submitted,
+        p.name as product_name, i.price as product_price
+        FROM ProductFeedback f
+        JOIN Products p ON f.pid = p.id
+        LEFT JOIN Inventory i ON p.main_sid = i.sid AND p.id = i.pid
+        WHERE f.uid = :uid
+        ORDER BY f.time_submitted DESC
+        LIMIT :limit
+        ''',
+        uid=uid,
+        limit=limit)
+        # Convert tuples to dictionaries for easier template access
+        return [{
+            'id': row[0],
+            'uid': row[1],
+            'pid': row[2],
+            'rating': row[3],
+            'review_text': row[4],
+            'time_submitted': row[5],
+            'product_name': row[6],
+            'product_price': row[7]
+        } for row in rows]
+
+    @staticmethod
     def get_all_feedback_with_product_info(uid):
         """Get all feedback with product information for a user (no limit)"""
         rows = app.db.execute('''

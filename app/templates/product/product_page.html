@@ -255,14 +255,32 @@
                                 Submit a Review
                             </a>
                         {% else %}
-                            <div>
-                                You have already submitted a review!
+                            <div style="margin-bottom: 0.5rem;">
+                                <strong>Your Review:</strong>
                             </div>
-                            <div>
-                                Click
-                                <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}">
-                                    here
-                                </a> to edit!
+                            <div style="margin-bottom: 0.5rem;">
+                                Rating: 
+                                {% for i in range(user_review[3]) %}
+                                    ★
+                                {% endfor %}
+                                {% for i in range(5 - user_review[3]) %}
+                                    ☆
+                                {% endfor %}
+                            </div>
+                            {% if user_review[4] %}
+                            <div style="margin-bottom: 0.5rem; font-style: italic;">
+                                "{{ user_review[4][:100] }}{% if user_review[4]|length > 100 %}...{% endif %}"
+                            </div>
+                            {% endif %}
+                            <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem;">
+                                <a href="{{ url_for('product_feedback.submit_feedback', pid=product_info.id) }}" class="btn btn-sm btn-primary">
+                                    Edit Review
+                                </a>
+                                <form method="POST" action="{{ url_for('product_feedback.delete_feedback', pid=product_info.id) }}" 
+                                      onsubmit="return confirm('Are you sure you want to delete your review?');" 
+                                      style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete Review</button>
+                                </form>
                             </div>
                         {% endif %}
                     </div>
