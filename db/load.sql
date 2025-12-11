@@ -63,3 +63,8 @@ SELECT pg_catalog.setval('public.orders_id_seq',
                          false);
 
 \COPY OrderItems (order_id, line_no, seller_id, product_id, quantity, unit_price, status, fulfilled_at) FROM 'OrderItems.csv' WITH DELIMITER ',' NULL '' CSV;
+
+\COPY Coupons (code, description, discount_type, discount_value, scope, scope_id, min_purchase, max_discount, valid_from, valid_until, usage_limit, usage_count, is_active, created_at) FROM 'Coupons.csv' WITH DELIMITER ',' NULL '' CSV;
+SELECT pg_catalog.setval('public.coupons_id_seq',
+                         (SELECT COALESCE(MAX(id)+1, 1) FROM Coupons),
+                         false);

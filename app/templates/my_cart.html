@@ -34,7 +34,16 @@
                 {% for item in cartInfo %}
                 <tr>
                     <th scope="row"><a href="{{ url_for('product.product_page', product_id=item.pid) }}">{{ item.name }}</a></th>
-                    <td>${{ "%.2f"|format(item.price) }}</td>
+                    <td>
+                        {% if item.discount is defined and item.discount > 0 %}
+                            <span style="text-decoration: line-through; color: #999;">${{ "%.2f"|format(item.price * item.quantity) }}</span>
+                            <br>
+                            <span style="color: green; font-weight: bold;">${{ "%.2f"|format(item.discounted_price) }}</span>
+                            <small style="display: block; color: green;">(-${{ "%.2f"|format(item.discount) }})</small>
+                        {% else %}
+                            ${{ "%.2f"|format(item.price) }}
+                        {% endif %}
+                    </td>
                     <td>
                         <form action="{{ url_for('carts.update_quantity', inventory_id=item.iid) }}" method="POST" style="display: inline;">
                             <input type="number" name="quantity" value="{{ item.quantity }}" min="0" max="{{ item.available }}" 
@@ -49,14 +58,58 @@
             <tfoot>
                 {% set ns = namespace(subtotal=0) %}
                 {% for item in cartInfo %}
-                    {% set ns.subtotal = ns.subtotal + (item.price * item.quantity) %}
+                    {% if item.discounted_price is defined %}
+                        {% set ns.subtotal = ns.subtotal + item.discounted_price %}
+                    {% else %}
+                        {% set ns.subtotal = ns.subtotal + (item.price * item.quantity) %}
+                    {% endif %}
                 {% endfor %}
                 <tr>
                     <td colspan="3" style="text-align: right; font-weight: bold;">Subtotal:</td>
-                    <td style="font-weight: bold;">${{ "%.2f"|format(ns.subtotal) }}</td>
+                    <td style="font-weight: bold;">
+                        {% set original_total = ns.subtotal + (discount_amount if discount_amount else 0) %}
+                        {% if discount_amount and discount_amount > 0 %}
+                            <span style="text-decoration: line-through; color: #999;">${{ "%.2f"|format(original_total) }}</span>
+                            <br>
+                        {% endif %}
+                        ${{ "%.2f"|format(ns.subtotal) }}
+                    </td>
+                </tr>
+                {% if coupon_info %}
+                <tr>
+                    <td colspan="3" style="text-align: right;">
+                        <strong>Coupon ({{ coupon_info.code }}):</strong>
+                        <br><small>{{ coupon_info.description }}</small>
+                    </td>
+                    <td style="color: green; font-weight: bold;">
+                        -${{ "%.2f"|format(discount_amount) }}
+                    </td>
+                </tr>
+                {% endif %}
+                <tr>
+                    <td colspan="3" style="text-align: right; font-weight: bold; font-size: 1.1em;">Total:</td>
+                    <td style="font-weight: bold; font-size: 1.1em;">
+                        ${{ "%.2f"|format(ns.subtotal) }}
+                    </td>
                 </tr>
             </tfoot>
             </table>
+            
+            <!-- Coupon Code Input -->
+            <div style="margin-top: 20px; margin-bottom: 20px; padding: 15px; background-color: #f8f9fa; border-radius: 5px;">
+                <form action="{{ url_for('carts.apply_coupon') }}" method="POST" style="display: flex; align-items: center; gap: 10px;">
+                    <label for="coupon_code" style="margin: 0; font-weight: bold;">Coupon Code:</label>
+                    <input type="text" 
+                           id="coupon_code" 
+                           name="coupon_code" 
+                           value="{{ coupon_info.code if coupon_info else '' }}" 
+                           placeholder="Enter coupon code"
+                           style="flex: 1; max-width: 200px; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                    <button type="submit" class="btn btn-secondary" style="padding: 8px 20px;">
+                        {% if coupon_info %}Remove{% else %}Apply{% endif %}
+                    </button>
+                </form>
+            </div>
             
             <div style="text-align: right; margin-top: 20px;">
                 <form action="{{ url_for('carts.checkout') }}" method="POST" style="display: inline;">
