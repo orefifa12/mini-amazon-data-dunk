@@ -3,7 +3,7 @@ from flask import current_app as app
 from urllib.parse import urlparse
 from flask_login import login_user, logout_user, current_user, login_required
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, BooleanField, SubmitField
+from wtforms import StringField, PasswordField, BooleanField, SubmitField, DecimalField, IntegerField
 from wtforms.validators import ValidationError, DataRequired, Email, EqualTo
 import datetime
 from .models.purchase import Purchase
@@ -114,10 +114,43 @@ def update_info():
 
     return render_template('account_update_info.html', title='Update Account Info', form=form)
 
+class DepositForm(FlaskForm):
+    amount = DecimalField('Amount', validators = [DataRequired()])
+    bank_account = IntegerField('Bank Account Number', validators = [DataRequired()])
+    routing_num = IntegerField('Routing Number', validators = [DataRequired()])
+    submit = SubmitField('Deposit')
+
+class WithdrawForm(FlaskForm):
+    amount = DecimalField('Amount', validators = [DataRequired()])
+    bank_account = IntegerField('Bank Account Number', validators = [DataRequired()])
+    routing_num = IntegerField('Routing Number', validators = [DataRequired()])
+    submit = SubmitField('Withdraw')
+
 @bp.route('/account/balance', methods=['GET', 'POST'])
 @login_required
 def account_balance():
-   return
+    depositform = DepositForm(prefix = 'deposit')
+    withdrawform = WithdrawForm(prefix = 'withdraw')
+    
+    if depositform.submit.data and depositform.validate_on_submit():
+        print("DEBUG: hit deposit branch")
+        amount = depositform.amount.data
+        updated = User.update_balance(current_user.id, amount)
+        flash(f"Successfully deposited ${amount:.2f}.")
+        return redirect(url_for('users.account_balance'))
+
+    if withdrawform.submit.data and withdrawform.validate_on_submit():
+        print("DEBUG: hit withdraw branch")
+        amount = withdrawform.amount.data
+        if amount > current_user.balance:
+            flash("Withdrawal Failed: You cannot withdraw more than your current balance")
+        else:
+            updated = User.update_balance(current_user.id, -amount)
+            flash(f"Successfully withdrew ${amount:.2f}.")
+            return redirect(url_for('users.account_balance'))
+    return render_template('account_balance.html', balance = current_user.balance, active_tab = 'balance', depositform = depositform, withdrawform = withdrawform)
+
+
 
 @bp.route('/register', methods=['GET', 'POST'])
 def register():
@@ -133,6 +166,28 @@ def register():
             flash('Congratulations, you are now a registered user!')
             return redirect(url_for('users.login'))
     return render_template('register.html', title='Register', form=form)
+
+@bp.route('/account/purchase_history')
+@login_required
+def purchase_history():
+    rows = app.db.execute(
+        """
+        SELECT
+            oi.order_id AS id,               
+            p.name       AS product_name,  
+            oi.quantity  AS quantity,  
+            o.created_at AS time_purchased,   
+            o.status     AS shipping_status,  
+            oi.fulfilled_at AS delivery_date                  
+        FROM Orders o
+        JOIN OrderItems oi ON o.id = oi.order_id
+        JOIN Products p    ON oi.product_id = p.id
+        WHERE o.buyer_id = :uid
+        ORDER BY o.created_at DESC, oi.order_id DESC, oi.line_no
+        """,
+        uid = current_user.id
+    )
+    return render_template('purchase_history.html', purchase_history = rows, active_tab = 'purchase_history')
 
 @bp.route('/<int:uid>/purchases', methods=['GET'])
 @login_required

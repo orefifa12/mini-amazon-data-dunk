@@ -113,3 +113,15 @@ WHERE id = :id
             lastname=lastname,
             address=address)
         return User(*rows[0]) if rows else None
+
+    @staticmethod
+    def update_balance(uid, amount):
+        rows = app.db.execute("""
+                UPDATE Users
+                SET balance = balance + :amount
+                WHERE id = :uid
+                RETURNING id, email, firstname, lastname, address, balance
+            """,
+            uid = uid,
+            amount = amount)
+        return User(*rows[0]) if rows else None
