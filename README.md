@@ -9,8 +9,7 @@ Team
 - Cyril Rikh
 - John Park
 
-Milestone 4 Video: youtube.com/watch?v=_6MOLFfOIv0&feature=youtu.be  
-Final Submission Video: TBD  
+Milestone 5 Video/ Final Submission Video: https://youtu.be/poePtFvCG2Afeature=youtu.be  
 Grading: Individual Scoring
 
 Feature Guide – Where Everything Lives
